@@ -25,6 +25,8 @@ public class GameObject implements Collidable{
     protected Polygon shotHitbox;   // what bullets check against
 
     protected float rotation = 0f;
+    protected float alpha = 1f;   // 1 = opaque; used by effects such as the summon animation
+    protected float scale = 1f;   // 1 = normal size, scaled around the sprite centre
 
     public GameObject(float x, float y, float width, float height, float speed, SpriteBatch batch, Texture texture){
         this.x = x;
@@ -61,14 +63,19 @@ public class GameObject implements Collidable{
     public void render() {
         if (!active || batch == null) return;
 
+        float prevColor = batch.getPackedColor();
+        if (alpha < 1f) batch.setColor(1f, 1f, 1f, alpha);
+
         if (animation != null) {
             TextureRegion frame = animation.getKeyFrame(stateTime);
-            batch.draw(frame, x, y, width / 2f, height / 2f, width, height, 1f, 1f, rotation);
+            batch.draw(frame, x, y, width / 2f, height / 2f, width, height, scale, scale, rotation);
         } else if (texture != null) {
             batch.draw(texture, x, y, width / 2f, height / 2f, width, height,
-                1f, 1f, rotation,
+                scale, scale, rotation,
                 0, 0, texture.getWidth(), texture.getHeight(), false, false);
         }
+
+        batch.setPackedColor(prevColor);
     }
 
     public boolean isDestroyed() {
@@ -125,6 +132,8 @@ public class GameObject implements Collidable{
     }
 
     public float getRotation() { return rotation; }
+    public float getAlpha() { return alpha; }
+    public float getScale() { return scale; }
 
     public boolean isActive(){
         return active;
@@ -149,6 +158,8 @@ public class GameObject implements Collidable{
     public void setY(float y){ this.y = y; }
 
     public void setRotation(float rotation) { this.rotation = rotation; }
+    public void setAlpha(float alpha) { this.alpha = Math.max(0f, Math.min(1f, alpha)); }
+    public void setScale(float scale) { if (scale > 0f) this.scale = scale; }
 
     public void setSprite(Texture sprite) {this.texture = sprite;}
 

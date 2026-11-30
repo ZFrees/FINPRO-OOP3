@@ -2,6 +2,7 @@ package com.Vanguard.frontend.objects.enemies;
 
 import com.Vanguard.frontend.objects.EntityShooter;
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.objects.patterns.ShootingPattern;
 import com.Vanguard.frontend.objects.patterns.entityStrategy.EntityMovementPattern;
@@ -27,6 +28,9 @@ public class Enemy extends EntityShooter {
     //other params
     protected boolean damageable = true;
     protected boolean collidable = true;
+
+    //summon-in animation (null when not summoning)
+    private SummonAnimation summon = null;
 
     //hitbox
     protected float shotHitboxWidth = 0f;
@@ -96,8 +100,64 @@ public class Enemy extends EntityShooter {
 
     public int getDamage() { return this.power; }
 
+    /**
+     * Plays a summon-in animation before this enemy becomes active. While it plays the enemy
+     * does not move, shoot or take damage (see isSummoning()). Works for every Enemy subclass.
+     */
+    public void startSummon(SummonAnimation animation) {
+        this.summon = animation;
+        faceInitialHeading();
+        animation.start(x + width / 2f, y + height / 2f, Math.max(width, height));
+        setAlpha(animation.getEnemyAlpha());
+        setScale(animation.getEnemyScale());
+    }
+
+    public boolean isSummoning() {
+        return summon != null;
+    }
+
+    @Override
+    public void update(float delta) {
+        if (summon != null) {
+            summon.update(delta);
+            stateTime += delta;
+            if (!summon.isFinished()) {
+                setAlpha(summon.getEnemyAlpha());
+                setScale(summon.getEnemyScale());
+                return;                       // frozen until the summon completes
+            }
+            summon = null;
+            setAlpha(1f);
+            setScale(1f);
+        }
+        super.update(delta);
+    }
+
+    @Override
+    public void render() {
+        if (summon != null) summon.renderBack(batch);
+        super.render();
+        if (summon != null) summon.renderFront(batch);
+    }
+
+    /**
+     * Turns the sprite toward its first movement direction, so it does not appear upright and
+     * then snap around the moment it starts moving. Takes a 1 ms trial step and undoes the move.
+     */
+    private void faceInitialHeading() {
+        if (!rotateToHeading || movementPattern == null) return;
+        float ox = x, oy = y;
+        movementPattern.move(this, 0.001f);
+        float dx = x - ox, dy = y - oy;
+        x = ox;
+        y = oy;
+        if (dx != 0f || dy != 0f) {
+            rotation = (float) Math.toDegrees(Math.atan2(dy, dx)) - spriteFacing;
+        }
+    }
+
     public boolean takeDamage(int damage) {
-        if (!damageable) {
+        if (!damageable || summon != null) {
             return false;
         }
 

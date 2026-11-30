@@ -110,6 +110,7 @@ public class AssetManager {
         // List images for special:
         loadTexture("dih.png");
         loadTexture("dih_explosion.png");
+        loadTexture("missile.png");
     }
 
     public void dispose() {

@@ -1,10 +1,9 @@
-package com.Vanguard.frontend;
+package com.Vanguard.frontend.objects.specials;
 
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
-public class Special {
+public class BombAttack implements SpecialAttack {
     private enum State { FLYING, EXPLODING, DONE }
 
     private static final float FUSE_TIME = 1.5f;             // seconds flying before it explodes
@@ -26,7 +25,7 @@ public class Special {
     private float explosionX;   // center of the explosion
     private float explosionY;
 
-    public Special(int damage, float speed, float x, float y, SpriteBatch batch,
+    public BombAttack(int damage, float speed, float x, float y, SpriteBatch batch,
                    Texture texture, Texture explosionTexture){
         this.damage = damage;
         this.speed = speed;
@@ -37,6 +36,7 @@ public class Special {
         this.explosionTexture = explosionTexture;
     }
 
+    @Override
     public void update(float delta){
         timer += delta;
 
@@ -59,9 +59,8 @@ public class Special {
         }
     }
 
+    @Override
     public void render(){
-        update(Gdx.graphics.getDeltaTime());
-
         if (state == State.FLYING) {
             batch.draw(texture, x, y);
         } else if (state == State.EXPLODING) {
@@ -76,6 +75,7 @@ public class Special {
         }
     }
 
+    @Override
     public boolean isFinished() { return state == State.DONE; }
     public boolean isExploding() { return state == State.EXPLODING; }
 

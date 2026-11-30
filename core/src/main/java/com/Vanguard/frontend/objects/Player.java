@@ -1,6 +1,7 @@
 package com.Vanguard.frontend.objects;
 
-import com.Vanguard.frontend.Special;
+import com.Vanguard.frontend.objects.specials.SpecialAttack;
+import com.Vanguard.frontend.objects.specials.SpecialWeapon;
 import com.Vanguard.frontend.objects.patterns.ShootingPattern;
 import com.Vanguard.frontend.objects.patterns.shootingStrategy.SpreadShot;
 import com.Vanguard.frontend.systems.BulletManager;
@@ -11,6 +12,8 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Polygon;
 
+import java.util.List;
+
 public class Player extends EntityShooter{
     private int hp;
     private int power;
@@ -19,8 +22,8 @@ public class Player extends EntityShooter{
     private float lastSpecial;
     private int items;
     private Texture bulletTexture;
-    private Texture specialTexture;
-    private Texture specialExplosionTexture;
+    private final List<SpecialWeapon> specialWeapons;
+    private int specialIndex = 0;
 
     public static final int MAX_LEVEL = 10;
     private static final float MAX_SPREAD_DEG = 120f;
@@ -55,13 +58,12 @@ public class Player extends EntityShooter{
     }
 
     public Player(int hp, int power, float speed, SpriteBatch batch, Texture texture,
-                  Texture bulletTexture, Texture specialTexture, Texture specialExplosionTexture){
+                  Texture bulletTexture, List<SpecialWeapon> specialWeapons){
         super(280, 50, texture.getWidth(), texture.getHeight(), speed, batch, texture, null, null);
         this.hp = hp;
         this.power = clampLevel(power);
         this.bulletTexture = bulletTexture;
-        this.specialTexture = specialTexture;
-        this.specialExplosionTexture = specialExplosionTexture;
+        this.specialWeapons = List.copyOf(specialWeapons);
     }
 
     public void input(float delta){
@@ -85,16 +87,23 @@ public class Player extends EntityShooter{
         }
     }
 
-    public Special shootSpecial(){
+    public SpecialAttack shootSpecial(){
         lastSpecial += Gdx.graphics.getDeltaTime();
+        if (specialWeapons.isEmpty()) return null;
 
-        if (Gdx.input.isKeyJustPressed(Input.Keys.X)) {
-            if (lastSpecial >= 3f) {
-                lastSpecial = 0;
-                return new Special(this.power, 60f, this.x + (texture.getWidth()/2f), this.y + texture.getHeight(), batch, specialTexture, specialExplosionTexture);
-            }
+        SpecialWeapon special = specialWeapons.get(specialIndex);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.X) && lastSpecial >= special.getCooldown()) {
+            lastSpecial = 0;
+            return special.fire(x + width / 2f, y + height, power);
         }
         return null;
+    }
+
+    public void switchSpecial() {
+        if (!specialWeapons.isEmpty()) specialIndex = (specialIndex + 1) % specialWeapons.size();
+    }
+    public SpecialWeapon getCurrentSpecial() {
+        return specialWeapons.isEmpty() ? null : specialWeapons.get(specialIndex);
     }
 
     public void switchWeapon() {

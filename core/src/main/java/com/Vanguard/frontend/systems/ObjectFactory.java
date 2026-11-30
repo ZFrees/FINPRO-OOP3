@@ -7,17 +7,20 @@ import com.Vanguard.frontend.objects.enemies.Fighter;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.objects.Collidable;
+import com.Vanguard.frontend.objects.specials.SpecialWeapon;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
+import java.util.List;
+
 public class ObjectFactory {
     private static Player currentPlayer;
     public static Player spawnPlayer(int hp, int power, float speed, SpriteBatch batch, Texture texture,
-                                     Texture bulletTexture, Texture specialTexture, Texture specialExplosionTexture) {
-        Player player = new Player(hp, power, speed, batch, texture, bulletTexture, specialTexture, specialExplosionTexture);
+                                     Texture bulletTexture, List<SpecialWeapon> specialWeapons) {
+        Player player = new Player(hp, power, speed, batch, texture, bulletTexture, specialWeapons);
         currentPlayer = player;
         return player;
     }
