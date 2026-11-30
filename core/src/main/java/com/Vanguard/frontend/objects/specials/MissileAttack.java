@@ -15,9 +15,9 @@ import java.util.Random;
  * uneven spacing instead of as a single wall. They fly straight up and accelerate.
  */
 public class MissileAttack implements SpecialAttack {
-    public static final int MISSILE_COUNT = 30;
+    public static final int MISSILE_COUNT = 100;
 
-    private static final float LAUNCH_WINDOW = 0.3f;  // every missile launches at a random moment in 0..0.3 s
+    private static final float LAUNCH_WINDOW = 1.5f;  // every missile launches at a random moment in 0..0.3 s
     private static final float START_SPEED = 250f;    // px/s at launch
     private static final float ACCELERATION = 900f;   // px/s^2
     private static final float MAX_SPEED = 900f;      // px/s

@@ -111,6 +111,8 @@ public class AssetManager {
         loadTexture("dih.png");
         loadTexture("dih_explosion.png");
         loadTexture("missile.png");
+        loadTexture("cas.png");      // red support plane (Backup special)
+        loadTexture("backup.png");   // its homing missile
     }
 
     public void dispose() {
