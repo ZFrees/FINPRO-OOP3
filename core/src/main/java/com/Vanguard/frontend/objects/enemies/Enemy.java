@@ -2,9 +2,11 @@ package com.Vanguard.frontend.objects.enemies;
 
 import com.Vanguard.frontend.objects.EntityShooter;
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.objects.patterns.ShootingPattern;
 import com.Vanguard.frontend.objects.patterns.entityStrategy.EntityMovementPattern;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -20,12 +22,31 @@ public class Enemy extends EntityShooter {
     protected int collisionCooldown = 1;
     protected long lastcollision = 0;
 
+    //item drop behaviour
     protected ItemType itemDrop = null;
+    protected float itemChance = 0f;
+
+    //other params
     protected boolean damageable = true;
     protected boolean collidable = true;
+
+    //summon-in animation (null when not summoning)
+    private SummonAnimation summon = null;
+
+    //hitbox
     protected float shotHitboxWidth = 0f;
     protected float shotHitboxHeight = 0f;
 
+    //bullet behvaiour
+    protected float shootTimer = 0f;
+    protected float shootDelay = 0.3f;
+    protected float shootInterval = 1.2f;
+    protected int maxShots = 5;
+    protected int shotsFired = 0;
+
+    //track
+    protected float w = Gdx.graphics.getWidth();
+    protected float h = Gdx.graphics.getHeight();
 
 //    public Enemy(String name, int maxHp) {
 //        super(200, 380, 24, 24, 0, );
@@ -36,6 +57,7 @@ public class Enemy extends EntityShooter {
 //        this.collisionCooldown = collisionCooldown;
 //    }
 
+    //custom patterns
     public Enemy(float x, float y, float width, float height, SpriteBatch batch, Texture texture, String name, int hp, long scoreValue, ShootingPattern shootingPattern, EntityMovementPattern movementPattern) {
         super(x, y, width, height, 0, batch, texture, shootingPattern, movementPattern);
         this.name = name;
@@ -43,6 +65,41 @@ public class Enemy extends EntityShooter {
         this.maxHp = hp;
         this.scoreValue = scoreValue;
     }
+
+    //preset patterns within respective enemy types
+    public Enemy(float x, float y, float width, float height, SpriteBatch batch, Texture texture, String name, int hp, long scoreValue) {
+        super(x, y, width, height, 0, batch, texture);
+        this.name = name;
+        this.hp = hp;
+        this.maxHp = hp;
+        this.scoreValue = scoreValue;
+    }
+
+    public boolean canShoot(float delta) {
+        shootTimer += delta;
+        if (shotsFired == 0) {
+            if (shootTimer >= shootDelay) {
+                shotsFired++;
+                shootTimer = 0f;
+                return true;
+            }
+        } else if (shotsFired < maxShots) {
+            if (shootTimer >= shootInterval) {
+                shotsFired++;
+                shootTimer = 0f;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void setShootTiming(float shootDelay, float shootInterval, int maxShots) {
+        this.shootDelay = shootDelay;
+        this.shootInterval = shootInterval;
+        this.maxShots = maxShots;
+    }
+
+
 
     //setter
     public void setHp(int hp) {
@@ -80,17 +137,70 @@ public class Enemy extends EntityShooter {
 
     public int getDamage() { return this.power; }
 
-    public Enemy(float x, float y, float width, float height, SpriteBatch batch, Texture texture, String name, int hp, long scoreValue) {
-        super(x, y, width, height, 0, batch, texture);
-        this.name = name;
-        this.hp = hp;
-        this.maxHp = hp;
-        this.scoreValue = scoreValue;
-        this.collisionCooldown = collisionCooldown;
+    public int getShotsFired() { return shotsFired; }
+    public float getShootTimer() { return shootTimer; }
+    public float getShootDelay() { return shootDelay; }
+    public float getShootInterval() { return shootInterval; }
+    public int getMaxShots() { return maxShots; }
+
+    /**
+     * Plays a summon-in animation before this enemy becomes active. While it plays the enemy
+     * does not move, shoot or take damage (see isSummoning()). Works for every Enemy subclass.
+     */
+    public void startSummon(SummonAnimation animation) {
+        this.summon = animation;
+        faceInitialHeading();
+        animation.start(x + width / 2f, y + height / 2f, Math.max(width, height));
+        setAlpha(animation.getEnemyAlpha());
+        setScale(animation.getEnemyScale());
+    }
+
+    public boolean isSummoning() {
+        return summon != null;
+    }
+
+    @Override
+    public void update(float delta) {
+        if (summon != null) {
+            summon.update(delta);
+            stateTime += delta;
+            if (!summon.isFinished()) {
+                setAlpha(summon.getEnemyAlpha());
+                setScale(summon.getEnemyScale());
+                return;                       // frozen until the summon completes
+            }
+            summon = null;
+            setAlpha(1f);
+            setScale(1f);
+        }
+        super.update(delta);
+    }
+
+    @Override
+    public void render() {
+        if (summon != null) summon.renderBack(batch);
+        super.render();
+        if (summon != null) summon.renderFront(batch);
+    }
+
+    /**
+     * Turns the sprite toward its first movement direction, so it does not appear upright and
+     * then snap around the moment it starts moving. Takes a 1 ms trial step and undoes the move.
+     */
+    private void faceInitialHeading() {
+        if (!rotateToHeading || movementPattern == null) return;
+        float ox = x, oy = y;
+        movementPattern.move(this, 0.001f);
+        float dx = x - ox, dy = y - oy;
+        x = ox;
+        y = oy;
+        if (dx != 0f || dy != 0f) {
+            rotation = (float) Math.toDegrees(Math.atan2(dy, dx)) - spriteFacing;
+        }
     }
 
     public boolean takeDamage(int damage) {
-        if (!damageable) {
+        if (!damageable || summon != null) {
             return false;
         }
 
@@ -129,28 +239,6 @@ public class Enemy extends EntityShooter {
 
     public boolean isCollidable() { return collidable; }
     public void setCollidable(boolean collidable) { this.collidable = collidable; }
-
-    public Polygon getShotHitbox() {
-//        if (shotHitboxWidth <= 0f || shotHitboxHeight <= 0f || shotHitbox == null) {
-//            return getCoreHitbox();
-//        }
-        if (this.shotHitbox != null || shotHitboxWidth > 0f || shotHitboxHeight > 0f) {
-            return this.shotHitbox;
-        } else { //defaults to rectangle
-            float halfW = width / 2f;
-            float halfH = height / 2f;
-
-            float[] vertices = new float[] {
-                -halfW, -halfH,   // Bottom-left
-                halfW, -halfH,   // Bottom-right
-                halfW,  halfH,   // Top-right
-                -halfW,  halfH    // Top-left
-            };
-
-            Polygon hitbox = new Polygon(vertices);
-            return hitbox;
-        }
-    }
 
     public void setShotHitboxSize(float width, float height) {
         this.shotHitboxWidth = width;

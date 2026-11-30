@@ -1,9 +1,24 @@
 package com.Vanguard.frontend;
 
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.bullets.Bullet;
+import com.Vanguard.frontend.objects.effects.SummonAnimation;
+import com.Vanguard.frontend.objects.effects.SummonTextures;
+import com.Vanguard.frontend.objects.enemies.Betty;
+import com.Vanguard.frontend.objects.enemies.Enemy;
+import com.Vanguard.frontend.objects.enemies.Fighter;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
+import com.Vanguard.frontend.objects.specials.BombWeapon;
+import com.Vanguard.frontend.objects.specials.MissileAttack;
+import com.Vanguard.frontend.objects.specials.MissileWeapon;
+import com.Vanguard.frontend.objects.specials.SpecialAttack;
+import com.Vanguard.frontend.objects.specials.SpecialWeapon;
 import com.Vanguard.frontend.systems.BulletManager;
+import com.Vanguard.frontend.systems.AssetManager;
+import com.Vanguard.frontend.systems.ObjectFactory;
+import com.badlogic.gdx.math.Intersector;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -20,7 +35,15 @@ public class Main extends ApplicationAdapter {
     private Player player;
     private List<Item> items;
     private BulletManager bulletManager;
-    private List<Special> specials;
+    private List<SpecialAttack> specials;
+    private final Rectangle tmpBounds = new Rectangle();
+
+    //enemies
+    private List<Enemy> enemies;
+
+    private Texture fighterTexture;
+    private Texture bettyTexture;
+    private SummonTextures summonTextures;   // shared by every summon animation
 
     private Texture playerTexture;
     private Texture missilesTexture;
@@ -36,20 +59,56 @@ public class Main extends ApplicationAdapter {
         specials = new ArrayList<>();
         items = new ArrayList<>();
 
-        playerTexture = new Texture("player.png");
-        missilesTexture = new Texture("item.png");
-        shotTexture = new Texture("vulcan.png");
-        sprayTexture = new Texture("bullet_spray.png");
-        specialTexture = new Texture("dih.png");
-        straightTexture = new Texture("bullet_straight.png");
-        specialExplosionTexture = new Texture("dih_explosion.png");
+        AssetManager.getInstance().init();
+
+        playerTexture = AssetManager.getInstance().getTexture("player.png");
+        missilesTexture = AssetManager.getInstance().getTexture("item.png");
+        shotTexture = AssetManager.getInstance().getTexture("vulcan.png");
+        sprayTexture = AssetManager.getInstance().getTexture("bullet_spray.png");
+        specialTexture = AssetManager.getInstance().getTexture("dih.png");
+        straightTexture = AssetManager.getInstance().getTexture("bullet_straight.png");
+        specialExplosionTexture = AssetManager.getInstance().getTexture("dih_explosion.png");
 
         bulletManager = new BulletManager(batch, sprayTexture, sprayTexture);
         bulletManager.registerTexture("straight", straightTexture);
 
-        player = new Player(10, 1, 200f, batch, playerTexture, sprayTexture, specialTexture, specialExplosionTexture);
+        //For later use in level manager, this is how to add items, players, and enemies into the simualtion
+        // Special weapons are injected into the player; add new ones to this list.
+        Texture missileTexture = AssetManager.getInstance().getTexture("missile.png");
+        List<SpecialWeapon> specialWeapons = List.of(
+            new BombWeapon(batch, specialTexture, specialExplosionTexture),
+            new MissileWeapon(batch, missileTexture)
+        );
+        player = ObjectFactory.spawnPlayer(20, 1, 400f, batch, playerTexture, sprayTexture, specialWeapons);
         items.add(new Item(240f, 400f, 16f, 16f, 250f, batch, null, ItemType.MISSILE));
         items.add(new Item(320f, 400f, 16f, 16f, 150f, batch, null, ItemType.SHOTPATT));
+
+        //Enemies for the moment, later moved to level manager
+        enemies = new ArrayList<>();
+        fighterTexture = AssetManager.getInstance().getTexture("Fighter.png");
+        bettyTexture = AssetManager.getInstance().getTexture("Betty.png");
+        summonTextures = new SummonTextures();
+
+        float fighterWidth = 36f;    // matches the width in Fighter's constructor
+        float fighterHeight = 36f;
+        float spawnX = (Gdx.graphics.getWidth() - fighterWidth) / 4f;
+        float spawnY = Gdx.graphics.getHeight() - fighterHeight;
+
+        spawnFighter(spawnX, spawnY);
+        spawnBetty(380, 400);
+    }
+
+    /** Creates a fighter that is summoned in. Any other Enemy type is summoned the same way. */
+    private void spawnFighter(float x, float y) {
+        Fighter fighter = ObjectFactory.createFighter(x, y, "Fighter", 50, batch, fighterTexture);
+        fighter.startSummon(new SummonAnimation(summonTextures));
+        enemies.add(fighter);
+    }
+
+    private void spawnBetty(float x, float y) {
+        Betty betty = ObjectFactory.createBetty(x, y, "Betty", 250, batch, bettyTexture);
+        betty.startSummon(new SummonAnimation(summonTextures));
+        enemies.add(betty);
     }
 
     @Override
@@ -62,6 +121,14 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.E)) player.setPower(player.getPower() + 1);
         if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) player.setPower(player.getPower() - 1);
         if (Gdx.input.isKeyJustPressed(Input.Keys.C)) player.switchWeapon();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.V)) player.switchSpecial();
+        // TEMP debug: F = summon another fighter at a random spot
+        if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
+            spawnFighter(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.B)) {
+            spawnBetty(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
+        }
         if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
             items.add(new Item(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f,
                 16f, 16f, 40f, batch, null, ItemType.SHOTPATT));
@@ -96,6 +163,59 @@ public class Main extends ApplicationAdapter {
             }
         }
 
+        // player bullets vs fighters
+        for (Bullet b : bulletManager.getPlayerActive()) {
+            if (!b.isActive()) continue;
+            for (Enemy f : enemies) {
+                if (f.isDestroyed() || f.isSummoning()) continue;
+                if (Intersector.overlapConvexPolygons(b.getCoreHitbox(), f.getShotHitbox())) {
+                    boolean killed = f.takeDamage(b.getDamage());
+                    if (killed) player.addScore((int) f.getScoreValue());
+                    b.destroy();
+                    break;
+                }
+            }
+        }
+
+        // specials: advance them, then check missile hits against enemies
+        for (SpecialAttack s : specials) s.update(delta);
+        for (SpecialAttack s : specials) {
+            if (!(s instanceof MissileAttack barrage)) continue;
+            for (MissileAttack.Missile m : barrage.getMissiles()) {
+                if (!m.isFlying()) continue;
+                for (Enemy f : enemies) {
+                    if (f.isDestroyed() || f.isSummoning()) continue;
+                    tmpBounds.set(f.getX(), f.getY(), f.getWidth(), f.getHeight());
+                    if (m.getBounds().overlaps(tmpBounds)) {
+                        if (f.takeDamage(barrage.getDamage())) player.addScore((int) f.getScoreValue());
+                        m.destroy();
+                        break;
+                    }
+                }
+            }
+        }
+
+        // enemy bullets vs player
+        for (Bullet b : bulletManager.getEnemyActive()) {
+            if (!b.isActive()) continue;
+            if (player.isAlive() && Intersector.overlapConvexPolygons(b.getCoreHitbox(), player.getCoreHitbox())) {
+                player.takeDamage(b.getDamage());
+                b.destroy();
+            }
+        }
+
+        //Iterator for enemies
+        for (Enemy f : enemies) {
+            f.update(delta);
+            if (!f.isSummoning() && f.canShoot(delta)) f.shootBullet(bulletManager);
+        }
+        enemies.removeIf(f -> f.isDestroyed() || f.isOffScreen(Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
+
+        if (player.isAlive()) {
+            player.update(delta);
+            player.shootBullet(bulletManager);
+        }
+
         batch.begin();
         player.render();
 
@@ -107,22 +227,24 @@ public class Main extends ApplicationAdapter {
                 currentItem.getWidth(), currentItem.getHeight());
         }
 
-        player.shootBullet(bulletManager);
         bulletManager.update(delta, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 
-        Special newSpecial = player.shootSpecial();
+        SpecialAttack newSpecial = player.shootSpecial();
         if (newSpecial != null) {
             specials.add(newSpecial);
         }
 
         bulletManager.render();
 
-        for (Special special : specials) {
+        for (SpecialAttack special : specials) {
             special.render();
         }
+
+        //For enemies asw
+        for (Enemy f : enemies) f.render();
         batch.end();
 
-        specials.removeIf(Special::isFinished);
+        specials.removeIf(SpecialAttack::isFinished);
     }
 
     @Override
@@ -135,5 +257,6 @@ public class Main extends ApplicationAdapter {
         straightTexture.dispose();
         specialTexture.dispose();
         specialExplosionTexture.dispose();
+        summonTextures.dispose();
     }
 }
