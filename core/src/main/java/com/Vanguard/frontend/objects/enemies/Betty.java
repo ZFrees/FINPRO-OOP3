@@ -54,10 +54,10 @@ public class Betty extends Enemy {
         super(x, y, 72, 72, batch, texture, name, hp, 2500L);
         setCustomAttributes();
         rotationInit();
-        float num = (int)(Math.random() * 180) - 90; //randomize angle;
-        this.setEntityMovementPattern(new HoverPatrolMovement(40f, w - 76f, 160f, 1f, 2.5f)
+        this.setEntityMovementPattern(new HoverPatrolMovement(40f, w - 76f, 160f, 0.5f, 1.25f)
             .withFirstTarget(w / 2f, h - 150f)
-            .withLookTarget(target, 270f));
+            .withLookTarget(target, 270f)
+            .withYRange(200, 400));
         this.setShootingPattern(new AimedSpreadShot(BULLET_SPEED, 5, 40f, BULLET_DAMAGE, target));
         setPower(power);
     }
