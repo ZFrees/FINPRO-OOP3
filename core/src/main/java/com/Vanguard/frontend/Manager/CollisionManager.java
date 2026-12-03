@@ -1,5 +1,4 @@
-
-package com.dayson.backend.manager;
+package com.Vanguard.frontend.Manager;
 
 import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.bullets.Bullet;
@@ -45,7 +44,7 @@ public class CollisionManager {
         }
     }
 
-//    public void checkSpecialCollision(
+ // public void checkSpecialCollision(
 //        List<Special> specials,
 //        List<Enemy> enemies
 //    ) {
@@ -77,7 +76,7 @@ public class CollisionManager {
 //                }
 //            }
 //        }
-//    }
+ // }
 
     public void checkPlayerCollision(
         Player player,
