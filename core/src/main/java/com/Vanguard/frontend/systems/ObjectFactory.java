@@ -1,10 +1,12 @@
 package com.Vanguard.frontend.systems;
 
+import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.Vanguard.frontend.objects.bullets.BulletType;
 import com.Vanguard.frontend.objects.enemies.Betty;
 import com.Vanguard.frontend.objects.enemies.Fighter;
+import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.objects.Collidable;
@@ -53,6 +55,11 @@ public class ObjectFactory {
     public static Betty createBetty(float x, float y, String name, int hp, SpriteBatch batch, Texture texture) {
         Betty betty = new Betty(x, y, name, hp, batch, texture, currentPlayer);
         return betty;
+    }
+
+    public static Overlord createOverlord(float x, float y, SpriteBatch batch, Texture texture,
+                                          GameObject target, float sw, float sh) {
+        return new Overlord(x, y, batch, texture, target, sw, sh);
     }
 
     public static Bullet spawnPlayerBullet(float x, float y, int power, float speed, SpriteBatch batch, Texture texture, BulletType bulletType){

@@ -10,6 +10,11 @@ public abstract class EntityShooter extends GameObject {
     protected ShootingPattern shootingPattern;
     protected EntityMovementPattern movementPattern;
 
+    //make sure bullets spawn about the center
+    protected float muzzleDistance = 0f;
+    protected float muzzleFacing = 270f; //for pngs facing down its 270
+
+
     //for rotation
     protected boolean rotateToHeading = false;
     protected float spriteFacing = 90f;
@@ -25,6 +30,11 @@ public abstract class EntityShooter extends GameObject {
         super(x, y, width, height, speed, batch, texture);
     }
 
+    public void setMuzzle(float distance, float facing) {
+        this.muzzleDistance = distance;
+        this.muzzleFacing = facing;
+    }
+
     private void setPatterns(ShootingPattern shootingPattern, EntityMovementPattern movementPattern) {
         this.shootingPattern = shootingPattern;
         this.movementPattern = movementPattern;
@@ -37,10 +47,23 @@ public abstract class EntityShooter extends GameObject {
     }
 
     public void shootBullet(BulletManager bulletManager) {
-        if (shootingPattern != null && active && !isDestroyed()) {
-            boolean isPlayer = (this instanceof Player);
-            shootingPattern.execute(x + width / 2f, y + (isPlayer ? height : 0f), bulletManager, isPlayer);
+        if (shootingPattern == null || !active) return;
+
+        boolean isPlayer = (this instanceof Player);
+        float originX, originY;
+
+        if (isPlayer) {
+            originX = x + width / 2f;
+            originY = y + height;
+        } else {
+            float cx = x + width / 2f;
+            float cy = y + height / 2f;
+            float rad = (float) Math.toRadians(muzzleFacing + rotation);
+            originX = cx + (float) Math.cos(rad) * muzzleDistance;
+            originY = cy + (float) Math.sin(rad) * muzzleDistance;
         }
+
+        shootingPattern.execute(originX, originY, bulletManager, isPlayer);
     }
 
     @Override

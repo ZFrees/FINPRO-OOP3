@@ -108,6 +108,9 @@ public class AssetManager {
         loadTexture("Fighter.png");
         loadTexture("Betty.png");
 
+        // List images for boss:
+        loadTexture("Overlord.png");
+
         // List images for special:
         loadTexture("dih.png");
         loadTexture("dih_explosion.png");

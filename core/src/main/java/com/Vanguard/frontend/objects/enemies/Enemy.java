@@ -6,6 +6,8 @@ import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.objects.patterns.ShootingPattern;
 import com.Vanguard.frontend.objects.patterns.entityStrategy.EntityMovementPattern;
+import com.Vanguard.frontend.systems.HitFlashShader;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
@@ -14,6 +16,11 @@ import com.badlogic.gdx.math.Polygon;
 import com.badlogic.gdx.math.Rectangle;
 
 public class Enemy extends EntityShooter {
+    //hitflash config
+    private static final float FLASH_DURATION = 0.15f;  // seconds to fade out
+    private static final float FLASH_STRENGTH = 0.6f;   // 1 is fully white
+    protected float hitFlash = 0f;
+
     protected String name;
     protected int hp;
     protected int maxHp;
@@ -48,6 +55,12 @@ public class Enemy extends EntityShooter {
     protected float w = Gdx.graphics.getWidth();
     protected float h = Gdx.graphics.getHeight();
 
+    //for burst attacks, default is off
+    protected int burstSize = 0;
+    protected float burstInterval = 0.2f;
+    protected float burstPause = 1.5f;
+    protected int burstCount = 0;
+
 //    public Enemy(String name, int maxHp) {
 //        super(200, 380, 24, 24, 0, );
 //        this.name = name;
@@ -77,6 +90,9 @@ public class Enemy extends EntityShooter {
 
     public boolean canShoot(float delta) {
         shootTimer += delta;
+
+        if (burstSize > 0) return canShootBurst(); //if burst it changes, not both at the same time
+
         if (shotsFired == 0) {
             if (shootTimer >= shootDelay) {
                 shotsFired++;
@@ -93,13 +109,38 @@ public class Enemy extends EntityShooter {
         return false;
     }
 
+    private boolean canShootBurst() {
+        if (shotsFired >= maxShots) return false;
+
+        float wait;
+        if (shotsFired == 0)      wait = shootDelay;
+        else if (burstCount == 0) wait = burstPause;
+        else                      wait = burstInterval;
+
+        if (shootTimer < wait) return false;
+
+        shootTimer = 0f;
+        shotsFired++;
+        burstCount++;
+        if (burstCount >= burstSize) burstCount = 0;
+        return true;
+    }
+
     public void setShootTiming(float shootDelay, float shootInterval, int maxShots) {
         this.shootDelay = shootDelay;
         this.shootInterval = shootInterval;
         this.maxShots = maxShots;
     }
 
-
+    public void setBurst(int burstSize, float burstInterval, float burstPause) {
+        this.burstSize = burstSize;
+        this.burstInterval = burstInterval;
+        this.burstPause = burstPause;
+        this.burstCount = 0;
+        this.shotsFired = 0;
+        this.shootTimer = 0f;
+        if (burstSize > 0) this.maxShots = Integer.MAX_VALUE;   // otherwise it stops after 2 shots
+    }
 
     //setter
     public void setHp(int hp) {
@@ -143,10 +184,6 @@ public class Enemy extends EntityShooter {
     public float getShootInterval() { return shootInterval; }
     public int getMaxShots() { return maxShots; }
 
-    /**
-     * Plays a summon-in animation before this enemy becomes active. While it plays the enemy
-     * does not move, shoot or take damage (see isSummoning()). Works for every Enemy subclass.
-     */
     public void startSummon(SummonAnimation animation) {
         this.summon = animation;
         faceInitialHeading();
@@ -174,6 +211,7 @@ public class Enemy extends EntityShooter {
             setScale(1f);
         }
         super.update(delta);
+        if (hitFlash > 0f) hitFlash = Math.max(0f, hitFlash - delta);
     }
 
     @Override
@@ -181,6 +219,17 @@ public class Enemy extends EntityShooter {
         if (summon != null) summon.renderBack(batch);
         super.render();
         if (summon != null) summon.renderFront(batch);
+
+        ShaderProgram shader = (hitFlash > 0f) ? HitFlashShader.get() : null;
+        if (shader == null) {
+            super.render();
+            return;
+        }
+
+        batch.setShader(shader);
+        shader.setUniformf("u_flash", (hitFlash / FLASH_DURATION) * FLASH_STRENGTH);
+        super.render();
+        batch.setShader(null);
     }
 
     /**
@@ -203,6 +252,8 @@ public class Enemy extends EntityShooter {
         if (!damageable || summon != null) {
             return false;
         }
+
+        hitFlash = FLASH_DURATION;
 
         boolean wasAlive = isAlive();
         this.hp -= damage;

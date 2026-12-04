@@ -1,6 +1,7 @@
 package com.Vanguard.frontend;
 
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.effects.SummonTextures;
@@ -43,6 +44,7 @@ public class Main extends ApplicationAdapter {
 
     private Texture fighterTexture;
     private Texture bettyTexture;
+    private Texture overlordTexture;
     private SummonTextures summonTextures;   // shared by every summon animation
 
     private Texture playerTexture;
@@ -87,15 +89,13 @@ public class Main extends ApplicationAdapter {
         enemies = new ArrayList<>();
         fighterTexture = AssetManager.getInstance().getTexture("Fighter.png");
         bettyTexture = AssetManager.getInstance().getTexture("Betty.png");
+        overlordTexture = AssetManager.getInstance().getTexture("Overlord.png");
         summonTextures = new SummonTextures();
 
         float fighterWidth = 36f;    // matches the width in Fighter's constructor
         float fighterHeight = 36f;
         float spawnX = (Gdx.graphics.getWidth() - fighterWidth) / 4f;
         float spawnY = Gdx.graphics.getHeight() - fighterHeight;
-
-        spawnFighter(spawnX, spawnY);
-        spawnBetty(380, 400);
     }
 
     /** Creates a fighter that is summoned in. Any other Enemy type is summoned the same way. */
@@ -109,6 +109,13 @@ public class Main extends ApplicationAdapter {
         Betty betty = ObjectFactory.createBetty(x, y, "Betty", 250, batch, bettyTexture);
         betty.startSummon(new SummonAnimation(summonTextures));
         enemies.add(betty);
+    }
+
+    private void spawnOverlord(float x, float y) {
+        Overlord overlord = ObjectFactory.createOverlord((Gdx.graphics.getWidth() - 96f) / 2f, Gdx.graphics.getHeight() - 96f,
+            batch, overlordTexture, player, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        overlord.startSummon(new SummonAnimation(summonTextures));
+        enemies.add(overlord);
     }
 
     @Override
@@ -128,6 +135,9 @@ public class Main extends ApplicationAdapter {
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.B)) {
             spawnBetty(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.O)) {
+            spawnOverlord(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
             items.add(new Item(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f,
