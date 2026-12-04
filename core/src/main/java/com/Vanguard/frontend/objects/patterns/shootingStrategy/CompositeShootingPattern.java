@@ -9,9 +9,11 @@ import java.util.List;
 public class CompositeShootingPattern implements ShootingPattern {
     private final List<ShootingPattern> patterns = new ArrayList<>();
     private final List<Integer> shotsPerPattern = new ArrayList<>();
+    private final List<Integer> every = new ArrayList<>();   // fire when callCount % every == 0
     private final boolean parallel;
 
     private int index = 0;
+    private int callCount = 0;
     private int shotsInCurrent = 0;
 
     private CompositeShootingPattern(boolean parallel) {
@@ -20,7 +22,7 @@ public class CompositeShootingPattern implements ShootingPattern {
 
     public static CompositeShootingPattern cycle()    { return new CompositeShootingPattern(false); }
     public static CompositeShootingPattern parallel() { return new CompositeShootingPattern(true); }
-    
+
     public CompositeShootingPattern add(ShootingPattern pattern, int shots) {
         if (pattern != null) {
             patterns.add(pattern);
@@ -30,7 +32,17 @@ public class CompositeShootingPattern implements ShootingPattern {
     }
 
     public CompositeShootingPattern add(ShootingPattern pattern) {
+        every.add(1); //sync every list
         return add(pattern, 1);
+    }
+
+    public CompositeShootingPattern addEvery(ShootingPattern pattern, int everyNthCall) {
+        if (pattern != null) {
+            patterns.add(pattern);
+            shotsPerPattern.add(1);
+            every.add(Math.max(1, everyNthCall));
+        }
+        return this;
     }
 
     @Override
@@ -38,7 +50,12 @@ public class CompositeShootingPattern implements ShootingPattern {
         if (patterns.isEmpty()) return;
 
         if (parallel) {
-            for (ShootingPattern p : patterns) p.execute(originX, originY, bulletManager, isPlayer);
+            for (int i = 0; i < patterns.size(); i++) {
+                if (callCount % every.get(i) == 0) {
+                    patterns.get(i).execute(originX, originY, bulletManager, isPlayer);
+                }
+            }
+            callCount++;
             return;
         }
 

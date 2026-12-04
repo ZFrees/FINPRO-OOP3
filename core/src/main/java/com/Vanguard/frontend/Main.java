@@ -7,6 +7,7 @@ import com.Vanguard.frontend.objects.effects.BulletBurst;
 import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.effects.SummonTextures;
 import com.Vanguard.frontend.objects.enemies.Betty;
+import com.Vanguard.frontend.objects.enemies.Bouncer;
 import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.Vanguard.frontend.objects.enemies.Fighter;
 import com.Vanguard.frontend.objects.items.Item;
@@ -45,6 +46,7 @@ public class Main extends ApplicationAdapter {
 
     private Texture fighterTexture;
     private Texture bettyTexture;
+    private Texture bouncerTexture;
     private Texture overlordTexture;
     private SummonTextures summonTextures;   // shared by every summon animation
 
@@ -90,6 +92,7 @@ public class Main extends ApplicationAdapter {
         enemies = new ArrayList<>();
         fighterTexture = AssetManager.getInstance().getTexture("Fighter.png");
         bettyTexture = AssetManager.getInstance().getTexture("Betty.png");
+        bouncerTexture = AssetManager.getInstance().getTexture("Bouncer.png");
         overlordTexture = AssetManager.getInstance().getTexture("Overlord.png");
         summonTextures = new SummonTextures();
 
@@ -112,11 +115,34 @@ public class Main extends ApplicationAdapter {
         enemies.add(betty);
     }
 
+    private void spawnBouncer(float x, float y) {
+        Bouncer bouncer = ObjectFactory.createBouncer(x, y, "Bouncer", 75, batch, bouncerTexture);
+        bouncer.startSummon(new SummonAnimation(summonTextures));
+        enemies.add(bouncer);
+    }
+
     private void spawnOverlord(float x, float y) {
         Overlord overlord = ObjectFactory.createOverlord((Gdx.graphics.getWidth() - 96f) / 2f, Gdx.graphics.getHeight() - 96f,
             batch, overlordTexture, player, Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         overlord.startSummon(new SummonAnimation(summonTextures));
         enemies.add(overlord);
+    }
+
+    private void spawnBouncerAtTopCorner() {
+        float screenW = Gdx.graphics.getWidth();
+        float screenH = Gdx.graphics.getHeight();
+        float size = 36f;                 // Bouncer's width and height
+        float margin = 10f;               // gap from the screen edge
+        float spread = 60f;               // how far from the exact corner it may land
+
+        boolean left = MathUtils.randomBoolean();
+
+        float x = left
+            ? margin + MathUtils.random(0f, spread)
+            : screenW - size - margin - MathUtils.random(0f, spread);
+        float y = screenH - size - margin - MathUtils.random(0f, spread);
+
+        spawnBouncer(x, y);
     }
 
     @Override
@@ -135,10 +161,10 @@ public class Main extends ApplicationAdapter {
             spawnFighter(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.B)) {
-            spawnBetty(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
+            spawnBouncerAtTopCorner();
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.O)) {
-            spawnOverlord(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
+            spawnOverlord(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 30f);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
             items.add(new Item(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f,

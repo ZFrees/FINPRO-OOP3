@@ -63,6 +63,7 @@ public abstract class EntityShooter extends GameObject {
             originY = cy + (float) Math.sin(rad) * muzzleDistance;
         }
 
+        shootingPattern.setShooterRotation(rotation);
         shootingPattern.execute(originX, originY, bulletManager, isPlayer);
     }
 

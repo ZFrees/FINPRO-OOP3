@@ -5,6 +5,7 @@ import com.Vanguard.frontend.objects.bosses.Boss;
 import com.Vanguard.frontend.objects.patterns.entityStrategy.HoverPatrolMovement;
 import com.Vanguard.frontend.objects.patterns.shootingStrategy.AimedShot;
 import com.Vanguard.frontend.objects.patterns.shootingStrategy.AimedSpreadShot;
+import com.Vanguard.frontend.objects.patterns.shootingStrategy.CompositeShootingPattern;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
@@ -36,30 +37,36 @@ public class Overlord extends Boss {
     protected void onPhaseChange(int newPhase) {
         float minX = 40f;
         float maxX = screenWidth - WIDTH - 40f;
-        float holdY = screenHeight - 160f;
+        float holdY = screenHeight - 120f;
 
         switch (newPhase) {
             case 0 -> {
                 setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 120f, 0.5f, 1f)
                     .withFirstTarget(screenWidth / 2f - WIDTH / 2f, holdY)
                     .withLookTarget(target, 270f));
-                setShootingPattern(new AimedShot(360f, 10, target).withSpread(20f));
-                setShootTiming(1.0f, 0.3f, Integer.MAX_VALUE);
-                setBurst(18, 0.025f, 2.25f);
+                setShootingPattern(CompositeShootingPattern.parallel()
+                    .add(new AimedShot(500f, 10, target).withSpread(30f))
+                    .addEvery(new AimedSpreadShot(250f, 6, 80f, 10, target), 8));
+                setBurst(8, 0.025f, 1.5f);
             }
             case 1 -> {
                 setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 180f, 1f, 2f)
                     .withLookTarget(target, 270f));
-                setShootingPattern(new AimedSpreadShot(400f, 7, 60f, 10, target));
-                setBurst(0,0,0);
-                setShootTiming(0.5f, 1.0f, Integer.MAX_VALUE);
+                setShootingPattern(CompositeShootingPattern.parallel()
+                    .add(new AimedShot(375f, 10, target).withSpread(30f))
+                    .addEvery(new AimedSpreadShot(600f, 2, 60f, 10, target), 2));
+                setBurst(18, 0.04f, 2.25f);
                 startTransition();
             }
             case 2 -> {
                 setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 240f, 0.5f, 1.2f)
                     .withYRange(screenHeight - 260f, screenHeight - 140f)
                     .withLookTarget(target, 270f));
-                setShootingPattern(new AimedSpreadShot(200f, 12, 150f, 10, target));
+                setShootingPattern(CompositeShootingPattern.parallel()
+                    .add(new AimedSpreadShot(200f, 12, 150f, 10, target))
+                    .add(new AimedSpreadShot(300f, 6, 150f, 10, target))
+                );
+                setBurst(0,0,0);
                 setShootTiming(0.3f, 0.7f, Integer.MAX_VALUE);
                 setBurst(3,0.5f,1.25f);
                 startTransition();
