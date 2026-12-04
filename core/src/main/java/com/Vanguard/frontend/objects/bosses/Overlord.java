@@ -2,6 +2,7 @@ package com.Vanguard.frontend.objects.bosses;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.bosses.Boss;
+import com.Vanguard.frontend.objects.patterns.bulletStrategy.BouncingBulletMovement;
 import com.Vanguard.frontend.objects.patterns.entityStrategy.HoverPatrolMovement;
 import com.Vanguard.frontend.objects.patterns.shootingStrategy.AimedShot;
 import com.Vanguard.frontend.objects.patterns.shootingStrategy.AimedSpreadShot;
@@ -59,12 +60,15 @@ public class Overlord extends Boss {
                 startTransition();
             }
             case 2 -> {
-                setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 240f, 0.5f, 1.2f)
-                    .withYRange(screenHeight - 260f, screenHeight - 140f)
+                setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 240f, 1f, 2f)
+                    .withYRange(screenHeight - 80f, screenHeight - 120f)
                     .withLookTarget(target, 270f));
                 setShootingPattern(CompositeShootingPattern.parallel()
-                    .add(new AimedSpreadShot(200f, 12, 150f, 10, target))
-                    .add(new AimedSpreadShot(300f, 6, 150f, 10, target))
+                    .add(new AimedSpreadShot(200f, 12, 150f, 5, target))
+                    .add(new AimedSpreadShot(300f, 6, 150f, 5, target))
+                    .addEvery(new AimedSpreadShot(400f, 3, 150f, 10, target)
+                        .withBulletMovement(new BouncingBulletMovement(0f, w, 0f, h, 4)
+                            .withWalls(true, true, true, true)), 3)
                 );
                 setBurst(0,0,0);
                 setShootTiming(0.3f, 0.7f, Integer.MAX_VALUE);

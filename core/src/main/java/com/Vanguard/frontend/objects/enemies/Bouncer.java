@@ -32,10 +32,11 @@ public class Bouncer extends Enemy {
         float w = Gdx.graphics.getWidth();
         float h = Gdx.graphics.getHeight();
         float bank = (int) (Math.random() * 180) - 90;
+        float initAngle = x > w/2 ? 225f : 315f;
 
-        setEntityMovementPattern(new DiveAndBankMovement(400f, 225f, 0.5f, bank, 1.0f));
+        setEntityMovementPattern(new DiveAndBankMovement(400f, initAngle, 0.5f, bank, 1.0f));
         setShootingPattern(new SpreadShot(BULLET_SPEED, 2, 180f, BULLET_DAMAGE,
-            new BouncingBulletMovement(0f, w, 0f, h, 3)
+            new BouncingBulletMovement(0f, w, 0f, h, 2)
                 .withWalls(true, true, true, true))
                 .withFollowRotation(true));
     }

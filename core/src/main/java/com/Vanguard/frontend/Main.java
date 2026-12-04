@@ -6,10 +6,7 @@ import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.Vanguard.frontend.objects.effects.BulletBurst;
 import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.effects.SummonTextures;
-import com.Vanguard.frontend.objects.enemies.Betty;
-import com.Vanguard.frontend.objects.enemies.Bouncer;
-import com.Vanguard.frontend.objects.enemies.Enemy;
-import com.Vanguard.frontend.objects.enemies.Fighter;
+import com.Vanguard.frontend.objects.enemies.*;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.objects.specials.BombWeapon;
@@ -47,6 +44,7 @@ public class Main extends ApplicationAdapter {
     private Texture fighterTexture;
     private Texture bettyTexture;
     private Texture bouncerTexture;
+    private Texture homerTexture;
     private Texture overlordTexture;
     private SummonTextures summonTextures;   // shared by every summon animation
 
@@ -93,6 +91,7 @@ public class Main extends ApplicationAdapter {
         fighterTexture = AssetManager.getInstance().getTexture("Fighter.png");
         bettyTexture = AssetManager.getInstance().getTexture("Betty.png");
         bouncerTexture = AssetManager.getInstance().getTexture("Bouncer.png");
+        homerTexture = AssetManager.getInstance().getTexture("Homer.png");
         overlordTexture = AssetManager.getInstance().getTexture("Overlord.png");
         summonTextures = new SummonTextures();
 
@@ -104,7 +103,7 @@ public class Main extends ApplicationAdapter {
 
     /** Creates a fighter that is summoned in. Any other Enemy type is summoned the same way. */
     private void spawnFighter(float x, float y) {
-        Fighter fighter = ObjectFactory.createFighter(x, y, "Fighter", 50, batch, fighterTexture);
+        Fighter fighter = ObjectFactory.createFighter(x, y, "Fighter", 20, batch, fighterTexture);
         fighter.startSummon(new SummonAnimation(summonTextures));
         enemies.add(fighter);
     }
@@ -116,9 +115,15 @@ public class Main extends ApplicationAdapter {
     }
 
     private void spawnBouncer(float x, float y) {
-        Bouncer bouncer = ObjectFactory.createBouncer(x, y, "Bouncer", 75, batch, bouncerTexture);
+        Bouncer bouncer = ObjectFactory.createBouncer(x, y, "Bouncer", 40, batch, bouncerTexture);
         bouncer.startSummon(new SummonAnimation(summonTextures));
         enemies.add(bouncer);
+    }
+
+    private void spawnHomer(float x, float y) {
+        Homer homer = ObjectFactory.createHomer(x, y, "Homer", 40, batch, homerTexture);
+        homer.startSummon(new SummonAnimation(summonTextures));
+        enemies.add(homer);
     }
 
     private void spawnOverlord(float x, float y) {
@@ -157,14 +162,20 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.C)) player.switchWeapon();
         if (Gdx.input.isKeyJustPressed(Input.Keys.V)) player.switchSpecial();
         // TEMP debug: F = summon another fighter at a random spot
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) {
             spawnFighter(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.B)) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) {
             spawnBouncerAtTopCorner();
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.O)) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) {
+            spawnBetty(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) {
             spawnOverlord(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 30f);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_5)) {
+            spawnHomer(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 30f);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
             items.add(new Item(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f,
@@ -238,6 +249,26 @@ public class Main extends ApplicationAdapter {
             if (player.isAlive() && Intersector.overlapConvexPolygons(b.getCoreHitbox(), player.getCoreHitbox())) {
                 player.takeDamage(b.getDamage());
                 bulletManager.explode(b);
+            }
+        }
+
+        // collision between enemy and player
+        // note: later on, this only occurs with skyborne enemies
+        if (player.isAlive()) {
+            for (Enemy e : enemies) {
+                if (e.isDestroyed() || e.isSummoning() || !e.isCollidable()) continue;
+                if (!e.isDamageable()) continue;   // see note below
+
+                if (Intersector.overlapConvexPolygons(player.getCoreHitbox(), e.getCoreHitbox())) {
+                    int playerHp = player.getHp();
+                    int enemyHp = e.getHp();
+
+                    boolean enemyKilled = e.takeDamage(playerHp);
+                    player.takeDamage(enemyHp);
+
+                    if (enemyKilled) player.addScore((int) e.getScoreValue());
+                    if (!player.isAlive()) break;
+                }
             }
         }
 
