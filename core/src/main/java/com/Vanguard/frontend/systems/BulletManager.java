@@ -5,6 +5,8 @@ import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.badlogic.gdx.graphics.Texture;
 import com.Vanguard.frontend.objects.bullets.BulletType;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.Vanguard.frontend.objects.effects.BulletBurst;
+import com.badlogic.gdx.graphics.GL20;
 
 import java.util.*;
 
@@ -18,6 +20,7 @@ public class BulletManager {
     private final Queue<Bullet> enemyPool = new ArrayDeque<>();
     private final List<Bullet> playerActive = new ArrayList<>();
     private final List<Bullet> enemyActive = new ArrayList<>();
+    private final List<BulletBurst> bursts = new ArrayList<>();
 
     private List <GameObject> objectActive;
 
@@ -61,9 +64,24 @@ public class BulletManager {
         return bullet;
     }
 
+    public void explode(Bullet b) {
+        if (!b.isActive()) return;
+        bursts.add(new BulletBurst(
+            b.getX() + b.getWidth() / 2f,
+            b.getY() + b.getHeight() / 2f,
+            Math.max(b.getWidth(), b.getHeight())));
+        b.destroy();
+    }
+
     public void update(float delta, float screenWidth, float screenHeight) {
         updateList(playerActive, playerPool, delta, screenWidth, screenHeight);
         updateList(enemyActive, enemyPool, delta, screenWidth, screenHeight);
+
+        for (int i = bursts.size() - 1; i >= 0; i--) {
+            BulletBurst burst = bursts.get(i);
+            burst.update(delta);
+            if (burst.isFinished()) bursts.remove(i);
+        }
     }
 
     private void updateList(List<Bullet> active, Queue<Bullet> pool,
@@ -82,6 +100,15 @@ public class BulletManager {
     public void render() {
         for (Bullet b : playerActive) b.render();
         for (Bullet b : enemyActive) b.render();
+    }
+
+    public void renderEffects() {
+        if (bursts.isEmpty()) return;
+
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE);
+        for (BulletBurst burst : bursts) burst.render(batch);
+        batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        batch.setColor(1f, 1f, 1f, 1f);
     }
 
 

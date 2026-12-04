@@ -43,9 +43,9 @@ public class Overlord extends Boss {
                 setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 120f, 0.5f, 1f)
                     .withFirstTarget(screenWidth / 2f - WIDTH / 2f, holdY)
                     .withLookTarget(target, 270f));
-                setShootingPattern(new AimedShot(540f, 10, target).withSpread(20f));
+                setShootingPattern(new AimedShot(360f, 10, target).withSpread(20f));
                 setShootTiming(1.0f, 0.3f, Integer.MAX_VALUE);
-                setBurst(6, 0.025f, 0.5f);
+                setBurst(18, 0.025f, 2.25f);
             }
             case 1 -> {
                 setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 180f, 1f, 2f)

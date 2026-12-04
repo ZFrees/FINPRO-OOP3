@@ -17,6 +17,9 @@ public class Bullet extends GameObject {
     private float angle = 90f;
     private BulletMovementPattern movementPattern = DEFAULT_MOVEMENT;
 
+    //for bouncing bullets
+    private int bounces = 0;
+
     public Bullet(float x, float y, int damage, float speed, SpriteBatch batch, Texture texture, BulletType bulletType){
         super(x, y, 8, 8, speed, batch, texture);
         this.damage = damage;
@@ -26,6 +29,7 @@ public class Bullet extends GameObject {
     public void init(float x, float y, float vx, float vy, int damage, boolean playerBullet, Texture texture, BulletType bulletType) {
         this.x = x;
         this.y = y;
+        this.bounces = 0; //default no bounce
 
         this.angle = (float) Math.toDegrees(Math.atan2(vy, vx));
         this.speed = (float) Math.hypot(vx, vy);
@@ -79,4 +83,8 @@ public class Bullet extends GameObject {
     public void setMovementPattern(BulletMovementPattern pattern) {
         this.movementPattern = (pattern != null) ? pattern : DEFAULT_MOVEMENT;
     }
+
+    //bouncy stuff
+    public int getBounces() { return bounces; }
+    public void addBounce() { bounces++; }
 }

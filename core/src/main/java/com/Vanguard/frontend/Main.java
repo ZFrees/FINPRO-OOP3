@@ -3,6 +3,7 @@ package com.Vanguard.frontend;
 import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.bullets.Bullet;
+import com.Vanguard.frontend.objects.effects.BulletBurst;
 import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.effects.SummonTextures;
 import com.Vanguard.frontend.objects.enemies.Betty;
@@ -81,7 +82,7 @@ public class Main extends ApplicationAdapter {
             new BombWeapon(batch, specialTexture, specialExplosionTexture),
             new MissileWeapon(batch, missileTexture)
         );
-        player = ObjectFactory.spawnPlayer(20, 1, 400f, batch, playerTexture, sprayTexture, specialWeapons);
+        player = ObjectFactory.spawnPlayer(20, 1, 300f, batch, playerTexture, sprayTexture, specialWeapons);
         items.add(new Item(240f, 400f, 16f, 16f, 250f, batch, null, ItemType.MISSILE));
         items.add(new Item(320f, 400f, 16f, 16f, 150f, batch, null, ItemType.SHOTPATT));
 
@@ -181,7 +182,7 @@ public class Main extends ApplicationAdapter {
                 if (Intersector.overlapConvexPolygons(b.getCoreHitbox(), f.getShotHitbox())) {
                     boolean killed = f.takeDamage(b.getDamage());
                     if (killed) player.addScore((int) f.getScoreValue());
-                    b.destroy();
+                    bulletManager.explode(b);
                     break;
                 }
             }
@@ -210,7 +211,7 @@ public class Main extends ApplicationAdapter {
             if (!b.isActive()) continue;
             if (player.isAlive() && Intersector.overlapConvexPolygons(b.getCoreHitbox(), player.getCoreHitbox())) {
                 player.takeDamage(b.getDamage());
-                b.destroy();
+                bulletManager.explode(b);
             }
         }
 
@@ -250,8 +251,9 @@ public class Main extends ApplicationAdapter {
             special.render();
         }
 
-        //For enemies asw
+        //For enemies & bullet hit asw
         for (Enemy f : enemies) f.render();
+        bulletManager.renderEffects();
         batch.end();
 
         specials.removeIf(SpecialAttack::isFinished);
@@ -268,5 +270,6 @@ public class Main extends ApplicationAdapter {
         specialTexture.dispose();
         specialExplosionTexture.dispose();
         summonTextures.dispose();
+        BulletBurst.dispose();
     }
 }
