@@ -5,6 +5,8 @@ import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.effects.SummonTextures;
+import com.Vanguard.frontend.objects.enemies.Betty;
+import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.Vanguard.frontend.objects.enemies.Fighter;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
@@ -53,9 +55,10 @@ public class GameScreen extends ScreenAdapter {
     private final Rectangle tmpBounds = new Rectangle();
 
     //enemies
-    private List<Fighter> fighters;
+    private List<Enemy> enemies;
 
     private Texture fighterTexture;
+    private Texture bettyTexture;
     private SummonTextures summonTextures;   // shared by every summon animation
 
     private Texture playerTexture;
@@ -129,15 +132,16 @@ public class GameScreen extends ScreenAdapter {
             new BombWeapon(batch, specialTexture, specialExplosionTexture),
             new MissileWeapon(batch, missileTexture),
             new BackupWeapon(batch, casTexture, casMissileTexture, summonTextures,
-                () -> player, () -> fighters)   // looked up lazily: both are created after this list
+                () -> player, () -> enemies)   // looked up lazily: both are created after this list
         );
-        player = ObjectFactory.spawnPlayer(20, 1, 200f, batch, playerTexture, sprayTexture, specialWeapons);
+        player = ObjectFactory.spawnPlayer(20, 1, 400f, batch, playerTexture, sprayTexture, specialWeapons);
         items.add(new Item(240f, 400f, 16f, 16f, 250f, batch, null, ItemType.MISSILE));
         items.add(new Item(320f, 400f, 16f, 16f, 150f, batch, null, ItemType.SHOTPATT));
 
         //Enemies for the moment, later moved to level manager
-        fighters = new ArrayList<>();
+        enemies = new ArrayList<>();
         fighterTexture = assets.getTexture("Fighter.png");
+        bettyTexture = assets.getTexture("Betty.png");
 
         float fighterWidth = 36f;    // matches the width in Fighter's constructor
         float fighterHeight = 36f;
@@ -145,13 +149,20 @@ public class GameScreen extends ScreenAdapter {
         float spawnY = Gdx.graphics.getHeight() - fighterHeight;
 
         spawnFighter(spawnX, spawnY);
+        spawnBetty(380, 400);
     }
 
     /** Creates a fighter that is summoned in. Any other Enemy type is summoned the same way. */
     private void spawnFighter(float x, float y) {
         Fighter fighter = ObjectFactory.createFighter(x, y, "Fighter", 50, batch, fighterTexture);
         fighter.startSummon(new SummonAnimation(summonTextures));
-        fighters.add(fighter);
+        enemies.add(fighter);
+    }
+
+    private void spawnBetty(float x, float y) {
+        Betty betty = ObjectFactory.createBetty(x, y, "Betty", 250, batch, bettyTexture);
+        betty.startSummon(new SummonAnimation(summonTextures));
+        enemies.add(betty);
     }
 
     @Override
@@ -180,6 +191,9 @@ public class GameScreen extends ScreenAdapter {
         // TEMP debug: F = summon another fighter at a random spot
         if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
             spawnFighter(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.B)) {
+            spawnBetty(MathUtils.random(40f, Gdx.graphics.getWidth() - 76f), Gdx.graphics.getHeight() - 120f);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
             items.add(new Item(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f,
@@ -215,10 +229,10 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        // player bullets vs fighters
+        // player bullets vs enemies
         for (Bullet b : bulletManager.getPlayerActive()) {
             if (!b.isActive()) continue;
-            for (Fighter f : fighters) {
+            for (Enemy f : enemies) {
                 if (f.isDestroyed() || f.isSummoning()) continue;
                 if (Intersector.overlapConvexPolygons(b.getCoreHitbox(), f.getShotHitbox())) {
                     boolean killed = f.takeDamage(b.getDamage());
@@ -229,13 +243,13 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        // specials: advance them, then check missile hits against fighters
+        // specials: advance them, then check missile hits against enemies
         for (SpecialAttack s : specials) s.update(delta);
         for (SpecialAttack s : specials) {
             if (!(s instanceof MissileAttack barrage)) continue;
             for (MissileAttack.Missile m : barrage.getMissiles()) {
                 if (!m.isFlying()) continue;
-                for (Fighter f : fighters) {
+                for (Enemy f : enemies) {
                     if (f.isDestroyed() || f.isSummoning()) continue;
                     tmpBounds.set(f.getX(), f.getY(), f.getWidth(), f.getHeight());
                     if (m.getBounds().overlaps(tmpBounds)) {
@@ -247,12 +261,12 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        // Backup plane's homing missiles vs fighters
+        // Backup plane's homing missiles vs enemies
         for (SpecialAttack s : specials) {
             if (!(s instanceof BackupAttack backup)) continue;
             for (BackupAttack.Missile m : backup.getMissiles()) {
                 if (!m.isFlying()) continue;
-                for (Fighter f : fighters) {
+                for (Enemy f : enemies) {
                     if (f.isDestroyed() || f.isSummoning()) continue;
                     tmpBounds.set(f.getX(), f.getY(), f.getWidth(), f.getHeight());
                     if (m.getBounds().overlaps(tmpBounds)) {
@@ -273,12 +287,12 @@ public class GameScreen extends ScreenAdapter {
             }
         }
 
-        //Iterator for fighters
-        for (Fighter f : fighters) {
+        //Iterator for enemies
+        for (Enemy f : enemies) {
             f.update(delta);
             if (!f.isSummoning() && f.canShoot(delta)) f.shootBullet(bulletManager);
         }
-        fighters.removeIf(f -> f.isDestroyed() || f.isOffScreen(Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
+        enemies.removeIf(f -> f.isDestroyed() || f.isOffScreen(Gdx.graphics.getWidth(), Gdx.graphics.getHeight()));
 
         if (player.isAlive()) {
             player.update(delta);
@@ -314,8 +328,8 @@ public class GameScreen extends ScreenAdapter {
             special.render();
         }
 
-        //For fighters asw
-        for (Fighter f : fighters) f.render();
+        //For enemies asw
+        for (Enemy f : enemies) f.render();
         batch.end();
     }
 

@@ -6,6 +6,7 @@ import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.objects.patterns.ShootingPattern;
 import com.Vanguard.frontend.objects.patterns.entityStrategy.EntityMovementPattern;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -36,6 +37,16 @@ public class Enemy extends EntityShooter {
     protected float shotHitboxWidth = 0f;
     protected float shotHitboxHeight = 0f;
 
+    //bullet behvaiour
+    protected float shootTimer = 0f;
+    protected float shootDelay = 0.3f;
+    protected float shootInterval = 1.2f;
+    protected int maxShots = 5;
+    protected int shotsFired = 0;
+
+    //track
+    protected float w = Gdx.graphics.getWidth();
+    protected float h = Gdx.graphics.getHeight();
 
 //    public Enemy(String name, int maxHp) {
 //        super(200, 380, 24, 24, 0, );
@@ -63,6 +74,32 @@ public class Enemy extends EntityShooter {
         this.maxHp = hp;
         this.scoreValue = scoreValue;
     }
+
+    public boolean canShoot(float delta) {
+        shootTimer += delta;
+        if (shotsFired == 0) {
+            if (shootTimer >= shootDelay) {
+                shotsFired++;
+                shootTimer = 0f;
+                return true;
+            }
+        } else if (shotsFired < maxShots) {
+            if (shootTimer >= shootInterval) {
+                shotsFired++;
+                shootTimer = 0f;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void setShootTiming(float shootDelay, float shootInterval, int maxShots) {
+        this.shootDelay = shootDelay;
+        this.shootInterval = shootInterval;
+        this.maxShots = maxShots;
+    }
+
+
 
     //setter
     public void setHp(int hp) {
@@ -99,6 +136,12 @@ public class Enemy extends EntityShooter {
     }
 
     public int getDamage() { return this.power; }
+
+    public int getShotsFired() { return shotsFired; }
+    public float getShootTimer() { return shootTimer; }
+    public float getShootDelay() { return shootDelay; }
+    public float getShootInterval() { return shootInterval; }
+    public int getMaxShots() { return maxShots; }
 
     /**
      * Plays a summon-in animation before this enemy becomes active. While it plays the enemy
