@@ -409,7 +409,7 @@ public class Player extends EntityShooter {
             if (!activeBullets.isEmpty()) {
                 Bullet fired = activeBullets.get(activeBullets.size() - 1);
                 fired.setWidth(beamWidth);
-                fired.setHeight(46f);
+                fired.setHeight(16f);
             }
         }
     }
