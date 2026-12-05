@@ -2,6 +2,7 @@ package com.Vanguard.frontend.systems;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.bosses.Boss;
 import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.Vanguard.frontend.objects.enemies.ItemBox;
@@ -112,9 +113,9 @@ public class CollisionReferee {
         }
 
         defeatCounter++;
-        boolean isSmallEnemy = enemy.getWidth() <= 40f && enemy.getHeight() <= 40f;
+        boolean isSmallEnemy = !(enemy instanceof Boss);
 
-        if (defeatCounter % 7 == 0) {
+        if (defeatCounter % 25 == 0) {
             return ItemType.FAIRY;
         }
         if (defeatCounter % 4 == 0) {
@@ -123,6 +124,6 @@ public class CollisionReferee {
         if (isSmallEnemy && defeatCounter % 2 == 0) {
             return MathUtils.randomBoolean() ? ItemType.BULLET_VULCAN : ItemType.MISSILE_HOMING;
         }
-        return ItemType.BULLET_VULCAN;
+        return null;
     }
 }

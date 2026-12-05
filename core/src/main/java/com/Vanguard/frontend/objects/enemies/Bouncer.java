@@ -12,9 +12,10 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Bouncer extends Enemy {
-    private static final float BULLET_SPEED = 800f;
+    private static final float BULLET_SPEED = 500f;
     private static final int BULLET_DAMAGE = 10;
     private static final int CONTACT_DAMAGE = 50;
+    private static final String BULLET_SPRITE = "enemy_bullet_1";
 
     //custom pattern
     public Bouncer(String name, int hp, SpriteBatch batch, Texture texture, GameObject target, ShootingPattern shootingPattern, EntityMovementPattern movementPattern) {
@@ -40,7 +41,7 @@ public class Bouncer extends Enemy {
         setEntityMovementPattern(new DiveAndBankMovement(400f, startAngle, 0.5f, bank, 1.0f));
         setShootingPattern(new SpreadShot(BULLET_SPEED, 2, 180f, BULLET_DAMAGE,
             new BouncingBulletMovement(0f, w, 0f, h, 3)
-                .withWalls(true, true, true, true))
+                .withWalls(true, true, true, true), BULLET_SPRITE)
             .withFollowRotation(true));
     }
 

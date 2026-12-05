@@ -13,12 +13,12 @@ import com.badlogic.gdx.math.Vector2;
 import java.util.List;
 
 /**
- * Menu utama (Menu_Utama.jpg): Start Game, Load Game, Exit Game, papan skor online (Top 5),
- * dan kolom nama pemain yang dipakai saat skor dikirim ke leaderboard.
+ * Menu utama (Menu_Utama.png): Start Game, Load Game, Exit Game, Settings Audio,
+ * papan skor online (Top 5), dan kolom nama pemain yang dipakai saat skor dikirim ke leaderboard.
  */
 public class MainMenu {
 
-    public enum Action { NONE, START, LOAD, EXIT }
+    public enum Action { NONE, START, LOAD, EXIT, SETTINGS }
 
     private static final int MAX_NAME_LENGTH = 20;
     private static final String PREFS = "GalacticVanguard";
@@ -28,7 +28,7 @@ public class MainMenu {
     private final SpriteBatch batch = new SpriteBatch();
     private final OrthographicCamera camera = UiSpace.createCamera();
     private final BitmapFont font = new BitmapFont();
-    private final Texture background = new Texture(Gdx.files.internal("UI/Menu_Utama.jpg"));
+    private final Texture background = new Texture(Gdx.files.internal("UI/Menu_Utama.png"));
     private final Texture pixel = UiSpace.createPixel();
 
     private final StringBuilder playerName = new StringBuilder();
@@ -42,7 +42,6 @@ public class MainMenu {
         try {
             saved = Gdx.app.getPreferences(PREFS).getString(PREF_NAME, "Player");
         } catch (Exception ignored) {
-            // preferensi tidak terbaca -> pakai nama bawaan
         }
         playerName.append(saved);
     }
@@ -76,7 +75,6 @@ public class MainMenu {
             prefs.putString(PREF_NAME, getPlayerName());
             prefs.flush();
         } catch (Exception ignored) {
-            // gagal menyimpan nama bukan masalah fatal
         }
     }
 
@@ -102,6 +100,7 @@ public class MainMenu {
             if (UiSpace.BUTTON_1.contains(p)) return Action.START;
             if (UiSpace.BUTTON_2.contains(p)) return Action.LOAD;
             if (UiSpace.BUTTON_3.contains(p)) return Action.EXIT;
+            if (UiSpace.SETTINGS_BUTTON.contains(p)) return Action.SETTINGS;
         }
         return Action.NONE;
     }

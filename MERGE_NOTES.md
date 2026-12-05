@@ -116,3 +116,25 @@ Semua jenis baru ikut Save/Load. Save lama tetap bisa dimuat (wave 1-3 tidak ber
 - Tidak diambil: `stateTime` ganda di Bullet.update milik Djito (bug lama), `Homer.png` di root assets, penghapusan `clearEnemyBullets` di Player (versi Djito lama).
 - Save lama (wave/enemy) tidak kompatibel penuh karena nomor wave bergeser.
 - Belum dikompilasi/dijalankan (hanya pemeriksaan javac tanpa libGDX).
+
+# Merge: FINPRO-OOP3-Jaysen (baru) + FINPRO-OOP3-Djito1 (baru)
+
+Dasar pembanding: zip Vikko (nenek moyang bersama kedua zip baru).
+
+## Dari Jaysen
+- **Menu Settings audio** (`UI/SettingsMenu`): slider Musik & SFX terhubung ke `AudioManager`, nilai disimpan di Preferences. Dibuka lewat ikon gerigi di menu utama dan menu pause (`UiSpace.SETTINGS_BUTTON`). Aset: `UI/background_clean.png`, `slider_track/fill/knob.png`, `Menu_Utama.png` dan `Pause.png` baru (`Menu_Utama.jpg` dihapus).
+- **Afterimage Slow Motion**: 3 bayangan pesawat saat Slow Motion aktif; sprite pesawat mengikuti senjata (`getCurrentWeaponSpriteKey`).
+
+## Dari Djito1
+- **Dua stage**: Stage 1 = 4 wave + Overlord; Stage 2 (`Stage2WaveState`) = 4 wave dengan musuh baru + boss **Dreadnought** (HP 10000, tidak membidik, cincin dan spiral). Setelah Overlord kalah ada jeda 3 dtk lalu Stage 2; setelah Dreadnought kalah -> Stage Clear. Wave 5-9 buatan saya dibuang atas keputusan pemilik proyek. Save/Load menyimpan `stage` dan mendukung Dreadnought.
+- Musuh Interceptor / Gunship / Cruiser ditulis ulang (sprite `Enemy/*.png` baru; Interceptor HP 150, Gunship HP 600 dengan 5 peluru, Cruiser HP 1000). Tank tetap versi lama (tidak dipakai di wave Djito, hanya tombol debug T).
+- Sprite peluru per musuh, penyesuaian kecepatan peluru (Betty 400, Bouncer 500, Bunker 500, Homer 450), Fighter menukik lebih lambat.
+- Drop item lebih jarang (tiap 25 musuh kalah, bos tidak memakai aturan musuh kecil).
+- Peluru dikembalikan ke pool (`recyclePlayerBullet/EnemyBullet`), peluru musuh digambar di atas player.
+- Balance player: kecepatan 350, Plasma 1220, rudal /4, damage Plasma per segmen `10/4 + (level-1)/4` (dikombinasikan dengan lebar/jumlah sinar Vikko).
+- Tombol debug: **P** = boss Dreadnought (O tetap Overlord).
+
+## Tidak diambil
+- `SettingsMenu`/`Slider` versi Djito (mencari aset yang tidak ada di zipnya); memakai versi Jaysen.
+- `Homer.png` di root assets; `Bullet.update` Djito (tanpa sudut rotasi Vikko).
+- Belum dikompilasi/dijalankan.

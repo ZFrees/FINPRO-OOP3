@@ -2,6 +2,7 @@ package com.Vanguard.frontend.systems;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.bosses.Dreadnought;
 import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.effects.BulletBurst;
@@ -161,30 +162,24 @@ public class ObjectFactory {
     }
 
     public static Interceptor createInterceptor(float x, float y, String name, int hp) {
-        float[] s = spriteSize(Interceptor.SPRITE_KEY, Interceptor.DISPLAY_WIDTH);
-        Interceptor e = new Interceptor(x, y, s[0], s[1], name, hp, currentPlayer);
-        applySprite(e, Interceptor.SPRITE_KEY);
-        return e;
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Interceptor.png");
+        return new Interceptor(x, y, name, hp, null, tex, currentPlayer);
     }
 
     public static Gunship createGunship(float x, float y, String name, int hp) {
-        float[] s = spriteSize(Gunship.SPRITE_KEY, Gunship.DISPLAY_WIDTH);
-        Gunship e = new Gunship(x, y, s[0], s[1], name, hp, currentPlayer);
-        applySprite(e, Gunship.SPRITE_KEY);
-        return e;
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Gunship.png");
+        return new Gunship(x, y, name, hp, null, tex, currentPlayer);
+    }
+
+    public static Cruiser createCruiser(float x, float y, String name, int hp) {
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Cruiser.png");
+        return new Cruiser(x, y, name, hp, null, tex, currentPlayer);
     }
 
     public static Tank createTank(float x, float y, String name, int hp) {
         float[] s = spriteSize(Tank.SPRITE_KEY, Tank.DISPLAY_WIDTH);
         Tank e = new Tank(x, y, s[0], s[1], name, hp, currentPlayer);
         applySprite(e, Tank.SPRITE_KEY);
-        return e;
-    }
-
-    public static Cruiser createCruiser(float x, float y, String name, int hp) {
-        float[] s = spriteSize(Cruiser.SPRITE_KEY, Cruiser.DISPLAY_WIDTH);
-        Cruiser e = new Cruiser(x, y, s[0], s[1], name, hp, currentPlayer);
-        applySprite(e, Cruiser.SPRITE_KEY);
         return e;
     }
 
@@ -211,6 +206,11 @@ public class ObjectFactory {
     public static Overlord createOverlord(float x, float y, GameObject target, float screenW, float screenH) {
         Texture tex = AssetManager.getInstance().getTexture("Enemy/Overlord.png");
         return new Overlord(x, y, null, tex, target, screenW, screenH);
+    }
+
+    public static Dreadnought createDreadnought(float x, float y, float screenW, float screenH) {
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Dreadnought.png");
+        return new Dreadnought(x, y, null, tex, screenW, screenH);
     }
 
     public static ItemBox createItemBox(float x, float y, boolean isMissileBoxM) {

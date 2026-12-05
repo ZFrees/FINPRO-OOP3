@@ -33,6 +33,7 @@ public class GameSaveData {
 
     public ArrayList<EnemySaveData> enemies = new ArrayList<>();
     public ArrayList<ItemSaveData> items = new ArrayList<>();
+    public int stage = 1;
 
     public GameSaveData() {
     }

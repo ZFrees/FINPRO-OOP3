@@ -3,27 +3,23 @@ package com.Vanguard.frontend.states;
 import com.Vanguard.frontend.systems.LevelWaveManager;
 
 /**
- * 9 wave musuh, lalu boss Overlord ({@link BossWaveState}).
- *  Wave 1-4 : rancangan spawn berskrip dari Djito (formasi + jeda per kemunculan).
- *  Wave 5-9 : skrip huruf (satu huruf per musuh, berurutan) dengan musuh baru:
- *   F Fighter | B Bouncer | E Betty | K Bunker (diam) | H Homer (peluru homing)
- *   I Interceptor (cepat, berkelok) | G Gunship (melayang, 3 peluru) | T Tank (darat) | C Cruiser (berat)
+ * 3 wave musuh branch Djito:
+ *  wave 1 : Fighter
+ *  wave 2 : Fighter + Bouncer bergantian (+1 Bunker)
+ *  wave 3 : Betty (hover) + Fighter + Bouncer (+2 Bunker, 2 Homer menggantikan Fighter)
+ * Setelah semua musuh wave 3 kalah, stage lanjut ke boss Overlord ({@link BossWaveState}).
  */
 public class EnemyWaveState implements WaveState {
-    private static final int DJITO_WAVES = 4;
-    private static final String[] SCRIPT_WAVES = {
-        "IIFIBIFIII",       // 5  Interceptor
-        "TTITBTFTIKT",      // 6  Tank
-        "GIIGFKIGBITG",     // 7  Gunship
-        "CIIFHITTCBGIH",    // 8  Cruiser
-        "ECGHIITKGHBICT"    // 9  semua jenis
-    };
-    private static final int TOTAL_WAVES = DJITO_WAVES + SCRIPT_WAVES.length;
+    private static final int TOTAL_WAVES = 4;
 
-    private int currentWave = 1;
-    private int spawnedInWave = 0;
-    private float spawnTimer = 0f;
-    private float spawnDelay = 2f;
+    protected int currentWave = 1;
+    protected int spawnedInWave = 0;
+    protected float spawnTimer = 0f;
+    protected float spawnDelay = 2f;
+
+    public int getStage() { return 1; }
+    protected int totalWaves() { return TOTAL_WAVES; }
+    protected WaveState nextState() { return new BossWaveState(getStage()); }
 
     @Override
     public void onEnter(LevelWaveManager manager) {
@@ -45,13 +41,12 @@ public class EnemyWaveState implements WaveState {
         this.spawnTimer = Math.max(0f, timer);
     }
 
-    private int enemiesInWave(int wave) {
+    protected int enemiesInWave(int wave) {
         return switch (wave) {
             case 1 -> 25;
             case 2 -> 30;
             case 3 -> 36;
-            case 4 -> 18;
-            default -> SCRIPT_WAVES[Math.min(wave, TOTAL_WAVES) - DJITO_WAVES - 1].length();
+            default -> 18;
         };
     }
 
@@ -71,60 +66,40 @@ public class EnemyWaveState implements WaveState {
         manager.updateActiveEnemies(delta);
 
         if (spawnedInWave >= enemiesInWave(currentWave) && manager.areAllEnemiesDefeated()) {
-            if (currentWave < TOTAL_WAVES) {
+            if (currentWave < totalWaves()) {
                 currentWave++;
                 spawnedInWave = 0;
                 spawnTimer = 0f;
-                spawnDelay = 2f;      // breather before the next wave's first spawn
+                spawnDelay = 2f;
             } else {
-                manager.setState(new BossWaveState());
+                manager.setState(nextState());
             }
         }
     }
 
-    private void spawnNext(LevelWaveManager manager) {
+    protected void spawnNext(LevelWaveManager manager) {
         float x = manager.getScreenWidth();
         float y = manager.getScreenHeight();
         switch (currentWave) {
             case 1 -> wave1(manager, x, y);
             case 2 -> wave2(manager, x, y);
             case 3 -> wave3(manager, x, y);
-            case 4 -> wave4(manager, x, y);
-            default -> scriptWave(manager);
+            default -> wave4(manager, x, y);
         }
-    }
-
-    /** Wave 5-9: satu huruf per musuh; jeda antar kemunculan makin rapat (min 0,8 dtk). */
-    private void scriptWave(LevelWaveManager manager) {
-        String script = SCRIPT_WAVES[currentWave - DJITO_WAVES - 1];
-        char code = script.charAt(Math.min(spawnedInWave, script.length() - 1));
-        switch (code) {
-            case 'F' -> manager.spawnFighterAtRandomTop();
-            case 'B' -> manager.spawnBouncerAtTopCorner();
-            case 'E' -> manager.spawnBetty(manager.getScreenWidth() / 2f - 36f, manager.getScreenHeight() - 100f);
-            case 'K' -> manager.spawnBunkerAtRandomTop();
-            case 'H' -> manager.spawnHomerAtRandomTop();
-            case 'I' -> manager.spawnInterceptorAtRandomTop();
-            case 'G' -> manager.spawnGunshipAtRandomTop();
-            case 'T' -> manager.spawnTankAtRandomTop();
-            case 'C' -> manager.spawnCruiserAtRandomTop();
-            default -> manager.spawnFighterAtRandomTop();
-        }
-        spawnDelay = Math.max(0.8f, 1.2f - 0.06f * (currentWave - 3));
     }
 
     private void wave1(LevelWaveManager manager, float x, float y) {
         final float GAP = 0.4f, GROUP_PAUSE = 2f;
         if (spawnedInWave < 6) {
             manager.spawnFighter(0.25f * x, y - 20f);
-            spawnDelay = (spawnedInWave == 5) ? GROUP_PAUSE : GAP;
+            spawnDelay = (spawnedInWave == 5) ? GROUP_PAUSE : 0.5f;
         } else if (spawnedInWave < 12) {
             manager.spawnFighter(0.75f * x, y - 20f);
-            spawnDelay = (spawnedInWave == 11) ? GROUP_PAUSE : GAP;
+            spawnDelay = (spawnedInWave == 11) ? GROUP_PAUSE : 0.5f;
         } else if (spawnedInWave < 24) {
             manager.spawnFighter(0.25f * x, y - 20f);
             manager.spawnFighter(0.75f * x, y - 20f);
-            spawnDelay = (spawnedInWave == 23) ? GROUP_PAUSE : GAP;
+            spawnDelay = (spawnedInWave == 23) ? GROUP_PAUSE : 0.8f;
         } else if (spawnedInWave == 24) {
             manager.spawnBetty(0.25f * x, y - 100f);
             manager.spawnBetty(0.75f * x, y - 100f);
@@ -182,8 +157,10 @@ public class EnemyWaveState implements WaveState {
             }
             spawnDelay = 0.6f;
         } else {                                       // closing Betty pair, closer together
-            manager.spawnBetty(0.35f * x, y - 100f);
-            manager.spawnBetty(0.65f * x, y - 100f);
+            manager.spawnBetty(0.35f * x, 0.9f * y);
+            manager.spawnBetty(0.65f * x, 0.9f * y);
+            manager.spawnBetty(0.15f * x, 0.7f * y);
+            manager.spawnBetty(0.85f * x, 0.7f * y);
         }
     }
 

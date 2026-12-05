@@ -3,6 +3,7 @@ package com.Vanguard.frontend;
 import com.Vanguard.frontend.UI.EndOverlay;
 import com.Vanguard.frontend.UI.MainMenu;
 import com.Vanguard.frontend.UI.PauseMenu;
+import com.Vanguard.frontend.UI.SettingsMenu;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.systems.AssetManager;
 import com.Vanguard.frontend.systems.AudioManager;
@@ -21,13 +22,11 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 
 /**
- * Alur layar: MENU -> PLAYING <-> PAUSED, lalu ENDED (game over / stage clear) -> MENU.
- * Menu, pause, save/load, dan leaderboard online berasal dari branch dayson; permainan itu sendiri
- * dijalankan oleh {@link StageFacade}.
+ * Alur layar: MENU <-> SETTINGS, PLAYING <-> PAUSED <-> SETTINGS, lalu ENDED -> MENU.
  */
 public class Main extends ApplicationAdapter {
 
-    private enum Phase { MENU, PLAYING, PAUSED, ENDED }
+    private enum Phase { MENU, PLAYING, PAUSED, SETTINGS, ENDED }
 
     /** Jeda minimal sebelum layar akhir bisa dilewati dengan klik / Enter. */
     private static final float END_SKIP_DELAY = 1f;
@@ -40,10 +39,12 @@ public class Main extends ApplicationAdapter {
 
     private MainMenu menu;
     private PauseMenu pauseMenu;
+    private SettingsMenu settingsMenu;
     private EndOverlay endOverlay;
     private ScoreApi scoreApi;
 
     private Phase phase = Phase.MENU;
+    private Phase previousPhase = Phase.MENU;
     private float endTimer = 0f;
     private boolean endedByClear = false;
     private boolean scoreSubmitted = false;
@@ -62,6 +63,7 @@ public class Main extends ApplicationAdapter {
 
         menu = new MainMenu(scoreApi);
         pauseMenu = new PauseMenu();
+        settingsMenu = new SettingsMenu();
         endOverlay = new EndOverlay();
 
         // Hanya untuk mengetik nama pemain di menu utama.
@@ -86,12 +88,13 @@ public class Main extends ApplicationAdapter {
             case MENU -> updateMenu(delta);
             case PLAYING -> updatePlaying(delta);
             case PAUSED -> updatePaused();
+            case SETTINGS -> updateSettings(delta);
             case ENDED -> updateEnded(delta);
         }
     }
 
     // ====================================================
-    // MENU
+    // MENU & SETTINGS
     // ====================================================
 
     private void updateMenu(float delta) {
@@ -104,11 +107,23 @@ public class Main extends ApplicationAdapter {
                 menu.persistName();
                 loadSavedGame();
             }
+            case SETTINGS -> openSettings(Phase.MENU);
             case EXIT -> {
                 menu.persistName();
                 Gdx.app.exit();
             }
             case NONE -> { }
+        }
+    }
+
+    private void openSettings(Phase returnTarget) {
+        this.previousPhase = returnTarget;
+        this.phase = Phase.SETTINGS;
+    }
+
+    private void updateSettings(float delta) {
+        if (settingsMenu.render(delta) == SettingsMenu.Action.BACK) {
+            phase = previousPhase;
         }
     }
 
@@ -175,7 +190,7 @@ public class Main extends ApplicationAdapter {
         }
     }
 
-    /** Tombol uji dari branch merged (juga dibiarkan aktif atas keputusan tim). */
+    /** Tombol uji dari branch merged. */
     private void handleDebugKeys() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
             stage.getPlayer().setPower(stage.getPlayer().getPower() + 1);
@@ -186,18 +201,15 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
             stage.getPlayer().switchWeapon();
         }
-        // V = ganti special (Bomb <-> Missile)
         if (Gdx.input.isKeyJustPressed(Input.Keys.V)) {
             stage.getPlayer().switchSpecial();
         }
-        // F = Fighter, B = Bouncer, N = Bunker, H = Homer, O = boss Overlord, I = item senjata
         if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
             stage.getWaveManager().spawnFighterAtRandomTop();
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.B)) {
             stage.getWaveManager().spawnBouncerAtTopCorner();
         }
-        // U = Interceptor, G = Gunship, T = Tank, M = Cruiser
         if (Gdx.input.isKeyJustPressed(Input.Keys.U)) stage.getWaveManager().spawnInterceptorAtRandomTop();
         if (Gdx.input.isKeyJustPressed(Input.Keys.G)) stage.getWaveManager().spawnGunshipAtRandomTop();
         if (Gdx.input.isKeyJustPressed(Input.Keys.T)) stage.getWaveManager().spawnTankAtRandomTop();
@@ -210,6 +222,9 @@ public class Main extends ApplicationAdapter {
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.O)) {
             stage.getWaveManager().spawnOverlord();
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
+            stage.getWaveManager().spawnDreadnought();   // P = boss Dreadnought (Stage 2)
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
             stage.spawnItem(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f, ItemType.SHOTPATT);
@@ -248,6 +263,7 @@ public class Main extends ApplicationAdapter {
                 returnToMenu(true);
                 menu.showMessage(ok ? "Game tersimpan." : "Gagal menyimpan game.");
             }
+            case SETTINGS -> openSettings(Phase.PAUSED);
             case EXIT -> returnToMenu(true);
             case NONE -> { }
         }
@@ -274,7 +290,6 @@ public class Main extends ApplicationAdapter {
     }
 
     private void updateEnded(float delta) {
-        // Dunia tetap berjalan & digambar di belakang layar akhir
         stage.update(delta);
         stage.render(batch, shapeRenderer);
 
@@ -289,7 +304,6 @@ public class Main extends ApplicationAdapter {
         boolean skip = endTimer >= END_SKIP_DELAY
             && (Gdx.input.justTouched() || Gdx.input.isKeyJustPressed(Input.Keys.ENTER));
         if (skip || endTimer >= END_AUTO_DELAY) {
-            // Leaderboard sudah di-refresh oleh ScoreApi setelah skor terkirim
             returnToMenu(finalScore <= 0);
         }
     }
@@ -307,6 +321,7 @@ public class Main extends ApplicationAdapter {
         shapeRenderer.dispose();
         menu.dispose();
         pauseMenu.dispose();
+        settingsMenu.dispose();
         endOverlay.dispose();
         ObjectFactory.dispose();
         AssetManager.getInstance().dispose();

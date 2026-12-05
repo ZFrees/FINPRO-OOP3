@@ -12,10 +12,10 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Betty extends Enemy {
-    private static final float BULLET_SPEED = 700f;
+    private static final float BULLET_SPEED = 400f;
     private static final int BULLET_DAMAGE = 10;
     private static final int CONTACT_DAMAGE = 50; //collision dmg btw not bullet
-
+    private static final String BULLET_SPRITE = "enemy_bullet_3";
 
     private void setCustomAttributes() {
         this.shootDelay = 1f;
@@ -37,7 +37,7 @@ public class Betty extends Enemy {
         setCustomAttributes();
         rotationInit();
         this.setEntityMovementPattern(new DiveAndBankMovement(120f, 270f, 1.0f, 90f, 1.0f));
-        this.setShootingPattern(new AimedShot(BULLET_SPEED, BULLET_DAMAGE, target));
+        this.setShootingPattern(new AimedShot(BULLET_SPEED, BULLET_DAMAGE, target, BULLET_SPRITE));
         setPower(CONTACT_DAMAGE);
     }
 
@@ -58,7 +58,7 @@ public class Betty extends Enemy {
             .withFirstTarget(w / 2f, h - 150f)
             .withLookTarget(target, 270f)
             .withYRange(200, 400));
-        this.setShootingPattern(new AimedSpreadShot(BULLET_SPEED, 5, 40f, BULLET_DAMAGE, target));
+        this.setShootingPattern(new AimedSpreadShot(BULLET_SPEED, 6, 60f, BULLET_DAMAGE, target, BULLET_SPRITE));
         setPower(CONTACT_DAMAGE);
     }
 

@@ -68,6 +68,11 @@ public class SpreadShot implements ShootingPattern {
         this(speed, numBullets, spreadAngleDegrees, damage, 0f, bulletMovementPattern, null, null);
     }
 
+    public SpreadShot(float speed, int numBullets, float spreadAngleDegrees, int damage,
+                      BulletMovementPattern bulletMovementPattern, String spriteKey) {
+        this(speed, numBullets, spreadAngleDegrees, damage, 0f, bulletMovementPattern, null, spriteKey);
+    }
+
     public SpreadShot(float speed, int numBullets, float spreadAngleDegrees, int damage, GameObject target, String spriteKey) {
         this(speed, numBullets, spreadAngleDegrees, damage, 0f, null, target, spriteKey);
     }

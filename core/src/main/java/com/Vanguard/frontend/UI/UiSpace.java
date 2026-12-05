@@ -8,17 +8,20 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
 /**
- * Ruang koordinat tetap 640x480 (y ke atas) untuk semua layar UI (menu, pause, game over),
- * apa pun ukuran jendelanya. Posisi tombol di sini cocok dengan gambar Menu_Utama.jpg dan Pause.png.
+ * Ruang koordinat tetap 640x480 (y ke atas) untuk semua layar UI (menu, pause, settings, game over),
+ * apa pun ukuran jendelanya.
  */
 final class UiSpace {
     static final float WIDTH = 640f;
     static final float HEIGHT = 480f;
 
-    // Tombol 1-3 pada Menu_Utama.jpg dan Pause.png berada di posisi yang sama.
+    // Tombol 1-3 pada Menu_Utama.png dan Pause.png berada di posisi yang sama.
     static final Rectangle BUTTON_1 = new Rectangle(240f, 262f, 160f, 54f);   // Start / Resume
     static final Rectangle BUTTON_2 = new Rectangle(240f, 197f, 160f, 54f);   // Load / Save
     static final Rectangle BUTTON_3 = new Rectangle(240f, 133f, 160f, 54f);   // Exit
+
+    // Tombol ikon gerigi (Settings / Back) di pojok kiri bawah Menu_Utama, Pause, & Settings
+    static final Rectangle SETTINGS_BUTTON = new Rectangle(5f, 8f, 58f, 68f);
 
     private static final Vector2 TMP = new Vector2();
 
