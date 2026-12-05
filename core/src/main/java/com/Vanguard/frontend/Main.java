@@ -3,6 +3,7 @@ package com.Vanguard.frontend;
 import com.Vanguard.frontend.UI.EndOverlay;
 import com.Vanguard.frontend.UI.MainMenu;
 import com.Vanguard.frontend.UI.PauseMenu;
+import com.Vanguard.frontend.UI.SettingsMenu;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.systems.AssetManager;
 import com.Vanguard.frontend.systems.AudioManager;
@@ -22,12 +23,13 @@ import com.badlogic.gdx.utils.ScreenUtils;
 
 /**
  * Alur layar: MENU -> PLAYING <-> PAUSED, lalu ENDED (game over / stage clear) -> MENU.
+ * SETTINGS bisa dibuka dari MENU maupun PAUSED, lalu kembali ke layar asalnya.
  * Menu, pause, save/load, dan leaderboard online berasal dari branch dayson; permainan itu sendiri
  * dijalankan oleh {@link StageFacade}.
  */
 public class Main extends ApplicationAdapter {
 
-    private enum Phase { MENU, PLAYING, PAUSED, ENDED }
+    private enum Phase { MENU, PLAYING, PAUSED, ENDED, SETTINGS }
 
     /** Jeda minimal sebelum layar akhir bisa dilewati dengan klik / Enter. */
     private static final float END_SKIP_DELAY = 1f;
@@ -40,10 +42,13 @@ public class Main extends ApplicationAdapter {
 
     private MainMenu menu;
     private PauseMenu pauseMenu;
+    private SettingsMenu settingsMenu;
     private EndOverlay endOverlay;
     private ScoreApi scoreApi;
 
     private Phase phase = Phase.MENU;
+    // Layar tempat halaman settings dibuka (MENU atau PAUSED)
+    private Phase settingsReturn = Phase.MENU;
     private float endTimer = 0f;
     private boolean endedByClear = false;
     private boolean scoreSubmitted = false;
@@ -62,6 +67,8 @@ public class Main extends ApplicationAdapter {
 
         menu = new MainMenu(scoreApi);
         pauseMenu = new PauseMenu();
+        // Dibuat setelah AudioManager.init() supaya volume tersimpan langsung diterapkan
+        settingsMenu = new SettingsMenu();
         endOverlay = new EndOverlay();
 
         // Hanya untuk mengetik nama pemain di menu utama.
@@ -87,6 +94,7 @@ public class Main extends ApplicationAdapter {
             case PLAYING -> updatePlaying(delta);
             case PAUSED -> updatePaused();
             case ENDED -> updateEnded(delta);
+            case SETTINGS -> updateSettings();
         }
     }
 
@@ -104,6 +112,7 @@ public class Main extends ApplicationAdapter {
                 menu.persistName();
                 loadSavedGame();
             }
+            case SETTINGS -> openSettings(Phase.MENU);
             case EXIT -> {
                 menu.persistName();
                 Gdx.app.exit();
@@ -151,6 +160,22 @@ public class Main extends ApplicationAdapter {
         AudioManager.getInstance().stopBackgroundMusic();
         if (refreshLeaderboard) {
             scoreApi.refreshLeaderboard();
+        }
+    }
+
+    // ====================================================
+    // SETTINGS
+    // ====================================================
+
+    private void openSettings(Phase from) {
+        settingsReturn = from;
+        settingsMenu.open();
+        phase = Phase.SETTINGS;
+    }
+
+    private void updateSettings() {
+        if (settingsMenu.render() == SettingsMenu.Action.BACK) {
+            phase = settingsReturn;
         }
     }
 
@@ -248,6 +273,7 @@ public class Main extends ApplicationAdapter {
                 returnToMenu(true);
                 menu.showMessage(ok ? "Game tersimpan." : "Gagal menyimpan game.");
             }
+            case SETTINGS -> openSettings(Phase.PAUSED);
             case EXIT -> returnToMenu(true);
             case NONE -> { }
         }
@@ -307,6 +333,7 @@ public class Main extends ApplicationAdapter {
         shapeRenderer.dispose();
         menu.dispose();
         pauseMenu.dispose();
+        settingsMenu.dispose();
         endOverlay.dispose();
         ObjectFactory.dispose();
         AssetManager.getInstance().dispose();
