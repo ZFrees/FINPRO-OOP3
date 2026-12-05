@@ -106,10 +106,12 @@ public class AssetManager {
 
         // List images for enemy:
         loadTexture("Fighter.png");
+        loadTexture("Betty.png");
 
         // List images for special:
         loadTexture("dih.png");
         loadTexture("dih_explosion.png");
+        loadTexture("missile.png");
     }
 
     public void dispose() {

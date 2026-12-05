@@ -1,12 +1,10 @@
-
-package com.dayson.backend.manager;
+package com.Vanguard.frontend.Manager;
 
 import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Polygon;
-import com.Vanguard.frontend.Special;
 
 import java.util.List;
 import java.util.Iterator;
@@ -46,7 +44,7 @@ public class CollisionManager {
         }
     }
 
-//    public void checkSpecialCollision(
+ // public void checkSpecialCollision(
 //        List<Special> specials,
 //        List<Enemy> enemies
 //    ) {
@@ -78,7 +76,7 @@ public class CollisionManager {
 //                }
 //            }
 //        }
-//    }
+ // }
 
     public void checkPlayerCollision(
         Player player,

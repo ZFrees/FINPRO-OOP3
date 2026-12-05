@@ -1,4 +1,4 @@
-package com.dayson.backend.manager;
+package com.Vanguard.frontend.Manager;
 import com.dayson.backend.manager.EnemyManager;
 
 public class WaveManager {
