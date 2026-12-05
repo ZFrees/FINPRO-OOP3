@@ -2,7 +2,6 @@ package com.Vanguard.frontend.systems;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -23,9 +22,6 @@ public class AssetManager implements Disposable {
     private final Map<String, TextureRegion> textureRegionMap;
     private final Map<String, Animation<TextureRegion>> animationMap;
     private final Map<String, Texture> textureMap;
-
-    // Placeholder texture untuk peluru Plasma (kotak ungu tua)
-    private Texture plasmaPlaceholderTexture;
 
     private static final Comparator<String> NATURAL_FILENAME_COMPARATOR = (pathA, pathB) -> {
         String nameA = extractFileName(pathA);
@@ -396,85 +392,129 @@ public class AssetManager implements Disposable {
     }
 
     public void init() {
-        // 0. Aset branch Djito (file datar di root folder assets/): Texture di-cache lewat getTexture(nama file)
+        // 0. Aset branch Djito: Texture di-cache lewat getTexture(path)
         String[] flatAssets = {
-            "bullet_spray.png", "bullet_straight.png", "player.png", "item.png", "vulcan.png",
-            "Fighter.png", "Betty.png", "Bouncer.png", "Overlord.png",
-            "dih.png", "dih_explosion.png", "missile.png"
+            "Player/bullet_spray.png", "Player/bullet_straight.png", "Player/player.png",
+            "Items/homing.png", "Items/vulcan.png",
+            "Enemy/Fighter.png", "Enemy/Betty.png", "Enemy/Bouncer.png", "Enemy/Overlord.png",
+            "Enemy/Bunker.png", "Enemy/Homer.png",
+            "Player/dih.png", "Player/dih_explosion.png", "Player/missile.png"
         };
         for (String file : flatAssets) {
             loadTexture(file);
         }
 
         // 1. Aset Statis (Single Frame -> Texture & TextureRegion)
-        registerStaticTexture("map_main", "GameMap.png");
-        registerStaticTexture("player_vulcan", "PlayerV.png");
-        registerStaticTexture("player_laser", "PlayerL.png");
-        registerStaticTexture("player_plasma", "PlayerP.png");
-        registerStaticTexture("bullet_vulcan", "Vulcan.png");
-        registerStaticTexture("bullet_laser", "Laser.png");
-        registerStaticTexture("special_dih", "dih.png");
-        registerStaticTexture("special_dih_explosion", "dih_explosion.png");
+        // --- Map & Player ---
+        registerStaticTexture("map_main", "Background/GameMap.png");
+        registerStaticTexture("map_2", "Background/GameMap2.png");
+        registerStaticTexture("map_3", "Background/GameMap3.png");
+        registerStaticTexture("player_vulcan", "Player/PlayerV.png");
+        registerStaticTexture("player_laser", "Player/PlayerL.png");
+        registerStaticTexture("player_plasma", "Player/PlayerP.png");
+        registerStaticTexture("special_dih", "Player/dih.png");
+        registerStaticTexture("special_dih_explosion", "Player/dih_explosion.png");
 
-        // =====================================================================
-        // [PLACEHOLDER ASSET - KOTAK UNGU TUA UNTUK PELURU PLASMA]
-        // Jika aset PNG Plasma sudah tersedia, hapus blok Pixmap di bawah ini
-        // lalu ganti dengan:
-        // registerStaticTexture("plasma_purple_box", "NamaFilePlasmaAnda.png");
-        // =====================================================================
-        if (plasmaPlaceholderTexture != null) {
-            plasmaPlaceholderTexture.dispose();
+        // --- Peluru Player ---
+        registerStaticTexture("bullet_vulcan", "Bullet/Player/Vulcan.png");
+        registerStaticTexture("bullet_laser", "Bullet/Player/Laser.png");
+        registerStaticTexture("bullet_plasma", "Bullet/Player/Plasma.png");           // 1 file, 7x46 px (Laser = 3x46 px)
+
+        // --- Peluru Enemy (EnemyBullet1..7) ---
+        for (int i = 1; i <= 7; i++) {
+            registerStaticTexture("enemy_bullet_" + i, "Bullet/Enemy/EnemyBullet" + i + ".png");
         }
-        Pixmap plasmaPixmap = new Pixmap(6, 18, Pixmap.Format.RGBA8888);
-        plasmaPixmap.setColor(0.32f, 0.05f, 0.55f, 1.0f);
-        plasmaPixmap.fill();
-        plasmaPlaceholderTexture = new Texture(plasmaPixmap);
-        plasmaPixmap.dispose();
-        registerRegion("plasma_purple_box", new TextureRegion(plasmaPlaceholderTexture));
 
-        registerStaticTexture("item_box_m", "Items/BoxM.png");
-        registerStaticTexture("item_box_s", "Items/BoxS.png");
+        // Plasma: key lama "plasma_purple_box" dipertahankan, memakai aset yang sama (7x46 px)
+        registerStaticTexture("plasma_purple_box", "Bullet/Player/Plasma.png");
 
-        registerStaticTexture("artillery_ar1", "Entity/Artillery/Ar1.png");
-        registerStaticTexture("artillery_ar2", "Entity/Artillery/Ar2.png");
-        registerStaticTexture("artillery_tank1", "Entity/Artillery/Tank1.png");
+        // --- Aset tambahan branch Djito / Bunker ---
+        registerStaticTexture("special_missile", "Player/missile.png");
+        registerStaticTexture("enemy_plasma", "Enemy/Plasma.png");   // peluru plasma Bunker
+        registerStaticTexture("missile_bullet", "Bullet/Enemy/EnemyBullet1.png");   // peluru musuh default
+
+        // Fallback bila aset Jaysen di atas tidak ditemukan: pakai aset lama Djito agar sprite tetap tampil.
+        registerFallback("player_vulcan", "Player/player.png");
+        registerFallback("player_laser", "Player/player.png");
+        registerFallback("player_plasma", "Player/player.png");
+        registerFallback("bullet_vulcan", "Player/bullet_spray.png");
+        registerFallback("bullet_laser", "Player/bullet_straight.png");
+        registerFallback("missile_bullet", "Player/bullet_spray.png");
+        registerFallback("item_generic", "Items/homing.png");
+        registerFallback("item_vulcan", "Items/vulcan.png");
+
+        // --- Ability: Shield (Ability/Shield.png, grid 8x6) ---
+        Texture shieldTex = loadTexture("Ability/Shield.png");
+        if (shieldTex != null) {
+            int tileW = shieldTex.getWidth() / 8;
+            int tileH = shieldTex.getHeight() / 6;
+            registerAnimationFromFullSheet("player_shield_start", "Ability/Shield.png", tileW, tileH, 0, 3, 0.05f, Animation.PlayMode.NORMAL);
+            registerAnimationFromFullSheet("player_shield_loop", "Ability/Shield.png", tileW, tileH, 3, 22, 0.05f, Animation.PlayMode.LOOP);
+            registerAnimationFromFullSheet("player_shield_break", "Ability/Shield.png", tileW, tileH, 32, 8, 0.05f, Animation.PlayMode.NORMAL);
+        }
+
+        // --- Item ---
+        registerStaticTexture("item_box_m", "Items/BoxM/1.png");
+        registerStaticTexture("item_box_s", "Items/BoxS/1.png");
+        registerStaticTexture("item_boost", "Items/Boost/1.png");
+
+        // --- Enemy: Artillery ---
+        registerStaticTexture("artillery_ar1", "Entity/Enemy/Artillery/Art1.png");
+        registerStaticTexture("artillery_ar2", "Entity/Enemy/Artillery/Art2.png");
+        registerStaticTexture("artillery_tank1", "Entity/Enemy/Artillery/Art3.png");
         registerStaticTexture("artillery_destroy", "Entity/Artillery/Destroy.png");
-
-        for (int i = 1; i <= 17; i++) {
-            registerStaticTexture("air_force_" + i, "Entity/Air_Forces/" + i + ".png");
+        for (int i = 1; i <= 9; i++) {
+            registerStaticTexture("artillery_art" + i, "Entity/Enemy/Artillery/Art" + i + ".png");
         }
 
-        // 1b. Fallback: bila aset baru milik Jaysen (PlayerV.png, Vulcan.png, dst.) belum ada di folder assets/,
-        //     pakai aset lama dari branch Djito agar game tetap menampilkan sprite.
-        registerStaticTexture("special_missile", "missile.png");
-        registerFallback("player_vulcan", "player.png");
-        registerFallback("player_laser", "player.png");
-        registerFallback("player_plasma", "player.png");
-        registerFallback("bullet_vulcan", "bullet_spray.png");
-        registerFallback("bullet_laser", "bullet_straight.png");
-        registerFallback("missile_bullet", "bullet_spray.png");   // peluru musuh default
-        registerFallback("item_generic", "item.png");
-        registerFallback("item_vulcan", "vulcan.png");
+        // --- Enemy: Air Forces ---
+        for (int i = 1; i <= 17; i++) {
+            registerStaticTexture("air_force_" + i, "Entity/Enemy/AirForces/Air" + i + ".png");
+        }
+
+        // --- Enemy: Submarine ---
+        registerStaticTexture("submarine_sub1", "Entity/Enemy/Submarine/Sub1.png");
+        registerStaticTexture("submarine_sub1_cannon", "Entity/Enemy/Submarine/Sub1Cannon.png");
+        registerStaticTexture("submarine_sub2", "Entity/Enemy/Submarine/Sub2.png");
+        registerStaticTexture("submarine_sub2_cannon", "Entity/Enemy/Submarine/Sub2Cannon.png");
 
         // 2. Spritesheet Tunggal (1 File PNG Multi-Frame -> Animation<TextureRegion>)
-        registerAnimationFromFullSheet("explosion_1", "Explosion/Explosion1.png", 48, 48, 0.06f, Animation.PlayMode.NORMAL);
-        registerAnimationFromFullSheet("explosion_2", "Explosion/Explosion2.png", 48, 48, 0, 6, 0.06f, Animation.PlayMode.NORMAL);
-        registerAnimationFromFullSheet("explosion_3", "Explosion/Explosion3.png", 112, 128, 0.06f, Animation.PlayMode.NORMAL);
-        registerAnimationFromFullSheet("explosion_4", "Explosion/Explosion4.png", 64, 64, 0.06f, Animation.PlayMode.NORMAL);
-        registerAnimationFromFullSheet("explosion_5", "Explosion/Explosion5.png", 80, 48, 1, 12, 0.05f, Animation.PlayMode.NORMAL);
+        registerAnimationFromFullSheet("explosion_2", "Explosion/Explosion2.png", 32, 32, 0.06f, Animation.PlayMode.NORMAL);   // 8 frame
+        registerAnimationFromFullSheet("explosion_3", "Explosion/Explosion3.png", 128, 128, 0.06f, Animation.PlayMode.NORMAL); // 12 frame
+        registerAnimationFromFullSheet("explosion_4", "Explosion/Explosion4.png", 192, 192, 0.06f, Animation.PlayMode.NORMAL); // 22 frame
+        registerAnimationFromFullSheet("explosion_5", "Explosion/Explosion5.png", 48, 48, 0.05f, Animation.PlayMode.NORMAL);   // 8 frame
+        registerAnimationFromFullSheet("explosion_6", "Explosion/Explosion6.png", 48, 48, 0.05f, Animation.PlayMode.NORMAL);   // 7 frame
 
         // 3. Animasi Berbasis Folder (Semua file .png terurut dalam 1 folder -> Animation<TextureRegion>)
-        for (int i = 1; i <= 17; i++) {
-            registerAnimationFromFolder("air_force_" + i + "_destroy", "Entity/Air_Forces/" + i + "_DestroyAnim", 0.05f, Animation.PlayMode.NORMAL);
-        }
-
-        registerAnimationFromFolder("artillery_ar2_attack", "Entity/Artillery/Ar2_Attack", 0.12f, Animation.PlayMode.LOOP);
-        registerAnimationFromFolder("artillery_tank1_attack", "Entity/Artillery/Tank1_Attack", 0.12f, Animation.PlayMode.LOOP);
-        registerAnimationFromFolder("artillery_tank1_destroy", "Entity/Artillery/Tank1_Destroy", 0.06f, Animation.PlayMode.NORMAL);
-
+        // --- Explosion ---
+        registerAnimationFromFolder("explosion_1", "Explosion/Explosion1", 0.06f, Animation.PlayMode.NORMAL); // 10 frame
         registerAnimationFromFolder("explosion_blast1", "Explosion/Blast1", 0.06f, Animation.PlayMode.NORMAL);
         registerAnimationFromFolder("explosion_blast2", "Explosion/Blast2", 0.06f, Animation.PlayMode.NORMAL);
 
+        // --- Enemy: Air Forces ---
+        for (int i = 1; i <= 17; i++) {
+            registerAnimationFromFolder("air_force_" + i + "_destroy", "Entity/Enemy/AirForces/Air" + i + "_Attacked", 0.05f, Animation.PlayMode.NORMAL);
+        }
+        for (int i = 1; i <= 16; i++) {
+            registerAnimationFromFolder("air_force_" + i + "_attacked", "Entity/Enemy/AirForces/Air" + i + "_Attacked", 0.05f, Animation.PlayMode.NORMAL);
+        }
+
+        // --- Enemy: Artillery ---
+        registerAnimationFromFolder("artillery_ar2_attack", "Entity/Enemy/Artillery/Art2_Attacked", 0.12f, Animation.PlayMode.LOOP);
+        registerAnimationFromFolder("artillery_tank1_attack", "Entity/Enemy/Artillery/Art3_Attacked", 0.12f, Animation.PlayMode.LOOP);
+        registerAnimationFromFolder("artillery_tank1_destroy", "Entity/Enemy/Artillery/Art3_Attacked", 0.06f, Animation.PlayMode.NORMAL);
+        for (int i = 1; i <= 9; i++) {
+            registerAnimationFromFolder("artillery_art" + i + "_attacked", "Entity/Enemy/Artillery/Art" + i + "_Attacked", 0.06f, Animation.PlayMode.NORMAL);
+        }
+
+        // --- Enemy: Submarine ---
+        registerAnimationFromFolder("submarine_sub1_attacked", "Entity/Enemy/Submarine/Sub1_Attacked", 0.06f, Animation.PlayMode.NORMAL);
+        registerAnimationFromFolder("submarine_sub2_attacked", "Entity/Enemy/Submarine/Sub2_Attacked", 0.06f, Animation.PlayMode.NORMAL);
+        registerAnimationFromFolder("submarine_sub2_cannon_attacked", "Entity/Enemy/Submarine/Sub2_Can_Attacked", 0.06f, Animation.PlayMode.NORMAL);
+
+        // --- Item ---
+        registerAnimationFromFolder("item_box_m_destroy", "Items/BoxM/BoxM_Destroy", 0.06f, Animation.PlayMode.NORMAL);
+        registerAnimationFromFolder("item_box_s_destroy", "Items/BoxS/BoxS_Destroy", 0.06f, Animation.PlayMode.NORMAL);
         registerAnimationFromFolder("item_bullet_laser", "Items/Bullet/Laser", 0.08f, Animation.PlayMode.LOOP);
         registerAnimationFromFolder("item_bullet_plasma", "Items/Bullet/Plasma", 0.08f, Animation.PlayMode.LOOP);
         registerAnimationFromFolder("item_bullet_vulcan", "Items/Bullet/Vulcan", 0.08f, Animation.PlayMode.LOOP);
@@ -484,11 +524,13 @@ public class AssetManager implements Disposable {
         registerAnimationFromFolder("item_powerup", "Items/PowerUp/UPS", 0.08f, Animation.PlayMode.LOOP);
         registerAnimationFromFolder("item_points", "Items/PowerUp/POINTS", 0.08f, Animation.PlayMode.LOOP);
 
+        // --- Missiles ---
         registerAnimationFromFolder("missile1", "Missiles/Missiles1", 0.08f, Animation.PlayMode.LOOP);
         registerAnimationFromFolder("missile2", "Missiles/Missiles2", 0.08f, Animation.PlayMode.LOOP);
         registerAnimationFromFolder("missile3", "Missiles/Missiles3", 0.08f, Animation.PlayMode.LOOP);
         registerAnimationFromFolder("missile4", "Missiles/Missiles4", 0.08f, Animation.PlayMode.LOOP);
         registerAnimationFromFolder("missile_bomb", "Missiles/Bomb", 0.03f, Animation.PlayMode.NORMAL);
+    
     }
 
     @Override
@@ -497,10 +539,6 @@ public class AssetManager implements Disposable {
             if (texture != null) {
                 texture.dispose();
             }
-        }
-        if (plasmaPlaceholderTexture != null) {
-            plasmaPlaceholderTexture.dispose();
-            plasmaPlaceholderTexture = null;
         }
         textureMap.clear();
         animationMap.clear();

@@ -7,8 +7,10 @@ import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.effects.BulletBurst;
 import com.Vanguard.frontend.objects.effects.SummonTextures;
 import com.Vanguard.frontend.objects.enemies.Betty;
+import com.Vanguard.frontend.objects.enemies.Bunker;
 import com.Vanguard.frontend.objects.enemies.Bouncer;
 import com.Vanguard.frontend.objects.enemies.Fighter;
+import com.Vanguard.frontend.objects.enemies.Homer;
 import com.Vanguard.frontend.objects.specials.SpecialWeapon;
 import java.util.List;
 import com.Vanguard.frontend.objects.bullets.Bullet;
@@ -134,22 +136,32 @@ public class ObjectFactory {
     }
 
     public static Fighter createFighter(float x, float y, String name, int hp) {
-        Texture tex = AssetManager.getInstance().getTexture("Fighter.png");
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Fighter.png");
         return new Fighter(x, y, name, hp, null, tex, currentPlayer);
     }
 
+    public static Homer createHomer(float x, float y, String name, int hp) {
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Homer.png");
+        return new Homer(x, y, name, hp, null, tex, currentPlayer);
+    }
+
+    public static Bunker createBunker(float x, float y, String name, int hp) {
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Bunker.png");
+        return new Bunker(x, y, name, hp, null, tex, currentPlayer);
+    }
+
     public static Betty createBetty(float x, float y, String name, int hp) {
-        Texture tex = AssetManager.getInstance().getTexture("Betty.png");
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Betty.png");
         return new Betty(x, y, name, hp, null, tex, currentPlayer);
     }
 
     public static Bouncer createBouncer(float x, float y, String name, int hp) {
-        Texture tex = AssetManager.getInstance().getTexture("Bouncer.png");
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Bouncer.png");
         return new Bouncer(x, y, name, hp, null, tex);
     }
 
     public static Overlord createOverlord(float x, float y, GameObject target, float screenW, float screenH) {
-        Texture tex = AssetManager.getInstance().getTexture("Overlord.png");
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Overlord.png");
         return new Overlord(x, y, null, tex, target, screenW, screenH);
     }
 

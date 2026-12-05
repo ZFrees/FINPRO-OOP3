@@ -19,6 +19,7 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
@@ -93,6 +94,7 @@ public class Player extends EntityShooter {
     public static final int MAX_POWERUP_STACK = 3;
     private final Deque<PowerUpAbility> powerUpQueue = new ArrayDeque<>();
     private float shieldTimer = 0f;
+    private float shieldAnimTime = 0f;   // waktu animasi sprite Shield (start -> loop -> break)
     private float slowMotionTimer = 0f;
 
     private final ShootingPattern[][] patterns = buildPatterns();
@@ -206,6 +208,9 @@ public class Player extends EntityShooter {
         }
         if (shieldTimer > 0f) {
             shieldTimer = Math.max(0f, shieldTimer - delta);
+            shieldAnimTime += delta;
+        } else {
+            shieldAnimTime = 0f;
         }
         if (slowMotionTimer > 0f) {
             slowMotionTimer = Math.max(0f, slowMotionTimer - delta);
@@ -249,6 +254,9 @@ public class Player extends EntityShooter {
     }
 
     public void activateShield(float durationSeconds) {
+        if (this.shieldTimer <= 0f) {
+            this.shieldAnimTime = 0f;
+        }
         this.shieldTimer = Math.max(this.shieldTimer, durationSeconds);
     }
 
@@ -285,7 +293,7 @@ public class Player extends EntityShooter {
                 if (lastBullet >= PLASMA_FIRE_INTERVAL) {
                     lastBullet = 0f;
                     int activeLvl = weaponLevels[WEAPON_PLASMA];
-                    float beamWidth = 6f + (activeLvl - 1) * 2.5f; // Level 1 = 6px (sama seperti Laser)
+                    float beamWidth = 7f + (activeLvl - 1) * 2.5f; // Level 1 = 7px (lebar aset Plasma.png)
 
                     // FrontShot menembakkan segmen kotak ungu tua yang saling tumpang tindih
                     // sehingga membentuk 1 garis sinar Plasma utuh tanpa putus-putus
@@ -297,7 +305,7 @@ public class Player extends EntityShooter {
                     if (!activeBullets.isEmpty()) {
                         Bullet fired = activeBullets.get(activeBullets.size() - 1);
                         fired.setWidth(beamWidth);
-                        fired.setHeight(32f); // Tinggi segmen > jarak antar-frame (10.5px) agar selalu menyatu
+                        fired.setHeight(46f); // Tinggi aset Plasma.png (46px) > jarak antar-frame agar selalu menyatu
                     }
 
                     if (lastPlasmaSound >= FIRE_INTERVAL) {
@@ -378,23 +386,45 @@ public class Player extends EntityShooter {
         } else {
             super.render(targetBatch);
         }
+
+        if (hasActiveShield()) {
+            renderShieldSprite(targetBatch);
+        }
+    }
+
+    private void renderShieldSprite(SpriteBatch targetBatch) {
+        AssetManager assets = AssetManager.getInstance();
+        Animation<TextureRegion> startAnim = assets.getAnimation("player_shield_start");
+        Animation<TextureRegion> loopAnim = assets.getAnimation("player_shield_loop");
+        Animation<TextureRegion> breakAnim = assets.getAnimation("player_shield_break");
+
+        TextureRegion shieldFrame = null;
+        float breakDuration = (breakAnim != null) ? breakAnim.getAnimationDuration() : 0.4f;
+
+        if (breakAnim != null && shieldTimer <= breakDuration) {
+            float breakElapsed = Math.max(0f, breakDuration - shieldTimer);
+            shieldFrame = breakAnim.getKeyFrame(breakElapsed, false);
+        } else if (startAnim != null && !startAnim.isAnimationFinished(shieldAnimTime)) {
+            shieldFrame = startAnim.getKeyFrame(shieldAnimTime, false);
+        } else if (loopAnim != null) {
+            float loopTime = (startAnim != null)
+                ? Math.max(0f, shieldAnimTime - startAnim.getAnimationDuration())
+                : shieldAnimTime;
+            shieldFrame = loopAnim.getKeyFrame(loopTime, true);
+        }
+
+        if (shieldFrame != null) {
+            float cx = this.x + getEffectiveWidth() / 2f;
+            float cy = this.y + getEffectiveHeight() / 2f;
+            float drawSize = Math.max(getEffectiveWidth(), getEffectiveHeight()) * 2.1f;
+            targetBatch.draw(shieldFrame, cx - drawSize / 2f, cy - drawSize / 2f, drawSize, drawSize);
+        }
     }
 
     public void renderFocusIndicator(ShapeRenderer shapeRenderer) {
         if (shapeRenderer == null || isDestroyed()) return;
         float cx = this.x + getEffectiveWidth() / 2f;
         float cy = this.y + getEffectiveHeight() / 2f;
-
-        if (hasActiveShield()) {
-            // Visualisasi sementara Shield sebelum aset sprite Shield tersedia
-            shapeRenderer.begin(ShapeRenderer.ShapeType.Line);
-            shapeRenderer.setColor(0.25f, 0.85f, 1.0f, 0.9f);
-            float pulseRadius = Math.max(getEffectiveWidth(), getEffectiveHeight()) * 0.95f
-                + (float) Math.sin(stateTime * 8f) * 2.5f;
-            shapeRenderer.circle(cx, cy, pulseRadius);
-            shapeRenderer.circle(cx, cy, pulseRadius - 2.5f);
-            shapeRenderer.end();
-        }
 
         if (focused) {
             shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -542,6 +572,7 @@ public class Player extends EntityShooter {
         this.missileLevel = 0;
         this.powerUpQueue.clear();
         this.shieldTimer = 0f;
+        this.shieldAnimTime = 0f;
         this.slowMotionTimer = 0f;
         setWeapon(WEAPON_SPRAY);
         this.score = 0;

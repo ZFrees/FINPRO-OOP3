@@ -16,10 +16,10 @@ public class Bullet extends GameObject {
     private BulletType bulletType;
     private int damage;
     private boolean playerBullet;
-    private boolean grazed = false;
     private int bounces = 0;   // dipakai BouncingBulletMovement
     private SpriteBatch batch;
     private Texture texture;
+    private boolean grazed = false;
     float vx, vy;
     private float angle = 90f;
     private BulletMovementPattern movementPattern = DEFAULT_MOVEMENT;
@@ -54,12 +54,12 @@ public class Bullet extends GameObject {
 
         this.angle = (float) Math.toDegrees(Math.atan2(vy, vx));
         this.speed = (float) Math.hypot(vx, vy);
-        this.bulletType = bulletType;
+        this.bulletType = bulletType;   // peluru dari pool bisa berganti jenis
         this.damage = damage;
         this.playerBullet = playerBullet;
-        this.grazed = false;
         this.bounces = 0;
         this.movementPattern = DEFAULT_MOVEMENT;
+        this.grazed = false;
         this.stateTime = 0f;
         this.active = true;
         if (this.shotHitbox != null) {
@@ -75,6 +75,8 @@ public class Bullet extends GameObject {
             this.width = texture.getWidth();
             this.height = texture.getHeight();
         }
+        this.stateTime = 0f;
+        this.active = true;
     }
 
     @Override
@@ -98,7 +100,7 @@ public class Bullet extends GameObject {
 
     @Override
     public void update(float delta){
-        this.stateTime += delta;
+        super.update(delta);   // GameObject.update sudah menambah stateTime (jangan ditambah dua kali)
         if (movementPattern != null) {
             movementPattern.move(this, delta);
         } else {
@@ -116,31 +118,30 @@ public class Bullet extends GameObject {
     public float getAngle() { return angle; }
     public int getDamage() { return damage; }
     public boolean isPlayerBullet() { return playerBullet; }
-    public boolean hasBeenGrazed() { return grazed; }
-    public void setGrazed(boolean grazed) { this.grazed = grazed; }
-    public int getBounces() { return bounces; }
-    public void addBounce() { bounces++; }
     public Polygon getShotHitbox() { return getCoreHitbox(); }
+    public boolean hasBeenGrazed() { return grazed; }
 
     //setters
     public void setAngle(float angleDegrees) { this.angle = angleDegrees; }
+    public void setGrazed(boolean grazed) { this.grazed = grazed; }
 
     @Override
-    public void render(){
+    public void render() {
         render(this.batch);
     }
 
     @Override
-    public void render(SpriteBatch targetBatch){
+    public void render(SpriteBatch targetBatch) {
         if (!active || targetBatch == null) return;
+
         TextureRegion region = this.spriteRegion;
-        if (region == null && this.texture != null) {
-            region = new TextureRegion(this.texture);
+        if (region == null) {
+            if (texture == null) return;
+            region = this.spriteRegion = new TextureRegion(texture);   // cached
         }
-        if (region == null) return;
-        // Texture is drawn pointing "up" at angle 90, so rotate by (angle - 90).
+
         targetBatch.draw(region,
-            x - width / 2f, y - height / 2f,
+            x, y,                          // bottom-left, matches the hitbox
             width / 2f, height / 2f,
             width, height,
             1f, 1f,
@@ -155,4 +156,8 @@ public class Bullet extends GameObject {
     public void setMovementPattern(BulletMovementPattern pattern) {
         this.movementPattern = (pattern != null) ? pattern : DEFAULT_MOVEMENT;
     }
+
+    //bouncy stuff
+    public int getBounces() { return bounces; }
+    public void addBounce() { bounces++; }
 }
