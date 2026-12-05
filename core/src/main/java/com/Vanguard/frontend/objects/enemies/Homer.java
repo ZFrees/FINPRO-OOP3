@@ -8,6 +8,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
+import java.util.List;
+
 public class Homer extends Enemy {
     private static final float WIDTH = 36f, HEIGHT = 36f;
     private static final float BULLET_SPEED = 280f;
@@ -28,7 +30,7 @@ public class Homer extends Enemy {
             .withLookTarget(target, 270f));
 
         setShootingPattern(new AimedSpreadShot(BULLET_SPEED, 3, 50f, BULLET_DAMAGE, target)
-            .withBulletMovement(new HomingBulletMovement(target, TURN_RATE)
+            .withBulletMovement(new HomingBulletMovement(List.of(target), BULLET_SPEED, TURN_RATE, HOMING_TIME)
                 .withDelay(HOMING_DELAY)
                 .withDuration(HOMING_TIME)));
 

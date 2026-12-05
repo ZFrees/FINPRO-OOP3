@@ -19,6 +19,7 @@ public class Bullet extends GameObject {
     private int bounces = 0;   // dipakai BouncingBulletMovement
     private SpriteBatch batch;
     private Texture texture;
+    private boolean grazed = false;
     float vx, vy;
     private float angle = 90f;
     private BulletMovementPattern movementPattern = DEFAULT_MOVEMENT;
@@ -57,6 +58,7 @@ public class Bullet extends GameObject {
         this.playerBullet = playerBullet;
         this.bounces = 0;
         this.movementPattern = DEFAULT_MOVEMENT;
+        this.grazed = false;
         this.stateTime = 0f;
         this.active = true;
         if (this.shotHitbox != null) {
@@ -71,7 +73,6 @@ public class Bullet extends GameObject {
             this.spriteRegion = new TextureRegion(texture);
             this.width = texture.getWidth();
             this.height = texture.getHeight();
-            initHitboxes();
         }
         this.stateTime = 0f;
         this.active = true;
@@ -118,9 +119,11 @@ public class Bullet extends GameObject {
     public int getDamage() { return damage; }
     public boolean isPlayerBullet() { return playerBullet; }
     public Polygon getShotHitbox() { return getCoreHitbox(); }
+    public boolean hasBeenGrazed() { return grazed; }
 
     //setters
     public void setAngle(float angleDegrees) { this.angle = angleDegrees; }
+    public void setGrazed(boolean grazed) { this.grazed = grazed; }
 
     @Override
     public void render() {

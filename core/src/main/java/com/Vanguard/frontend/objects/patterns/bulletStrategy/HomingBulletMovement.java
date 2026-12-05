@@ -10,32 +10,39 @@ public class HomingBulletMovement implements BulletMovementPattern {
     private final List<GameObject> entities;
     private final float baseSpeed;
     private final float turnRateDegrees;
-    private final float maxHomingDuration;
-    private float elapsedTime = 0f;
+    private float homingDelay = 0f;
+    private float homingDuration;
 
-    public HomingBulletMovement(List<GameObject> entities, float baseSpeed, float turnRateDegrees, float maxHomingDuration) {
+    public HomingBulletMovement(List<GameObject> entities, float baseSpeed, float turnRateDegrees, float homingDuration) {
         this.entities = entities;
         this.baseSpeed = baseSpeed;
         this.turnRateDegrees = turnRateDegrees;
-        this.maxHomingDuration = maxHomingDuration;
+        this.homingDuration = homingDuration;
     }
 
     public HomingBulletMovement(List<GameObject> entities, float baseSpeed) {
         this(entities, baseSpeed, 260f, 3.0f);
     }
 
+    public HomingBulletMovement withDelay(float seconds)    { this.homingDelay = seconds; return this; }
+    public HomingBulletMovement withDuration(float seconds) { this.homingDuration = seconds; return this; }
+
     @Override
     public void move(Bullet bullet, float delta) {
         if (bullet == null) return;
-        elapsedTime += delta;
 
         float currentAngle = bullet.getAngle();
-        if (elapsedTime <= maxHomingDuration && entities != null) {
-            Enemy target = findNearestEnemy(bullet.getX(), bullet.getY());
+        float t = bullet.getStateTime();
+
+        if (entities != null && t >= homingDelay && t <= homingDelay + homingDuration) {
+            float bx = bullet.getX() + bullet.getWidth() / 2f;    // bullet center
+            float by = bullet.getY() + bullet.getHeight() / 2f;
+
+            GameObject target = findNearest(bx, by);
             if (target != null) {
                 float tx = target.getX() + target.getWidth() / 2f;
                 float ty = target.getY() + target.getHeight() / 2f;
-                float desiredAngle = (float) Math.toDegrees(Math.atan2(ty - bullet.getY(), tx - bullet.getX()));
+                float desiredAngle = (float) Math.toDegrees(Math.atan2(ty - by, tx - bx));
 
                 float diff = normalizeAngle(desiredAngle - currentAngle);
                 float maxTurn = turnRateDegrees * delta;
@@ -54,21 +61,15 @@ public class HomingBulletMovement implements BulletMovementPattern {
         bullet.setY(bullet.getY() + (float) Math.sin(rad) * speed * delta);
     }
 
-    private Enemy findNearestEnemy(float x, float y) {
-        Enemy nearest = null;
+    private GameObject findNearest(float x, float y) {
+        GameObject nearest = null;
         float minDistSq = Float.MAX_VALUE;
         for (GameObject obj : entities) {
-            if (obj instanceof Enemy enemy && !enemy.isDestroyed() && enemy.isDamageable()) {
-                float ex = enemy.getX() + enemy.getWidth() / 2f;
-                float ey = enemy.getY() + enemy.getHeight() / 2f;
-                float dx = ex - x;
-                float dy = ey - y;
-                float distSq = dx * dx + dy * dy;
-                if (distSq < minDistSq) {
-                    minDistSq = distSq;
-                    nearest = enemy;
-                }
-            }
+            if (obj == null || !obj.isActive()) continue;      // was: instanceof Enemy + isDamageable
+            float dx = obj.getX() + obj.getWidth() / 2f - x;
+            float dy = obj.getY() + obj.getHeight() / 2f - y;
+            float d = dx * dx + dy * dy;
+            if (d < minDistSq) { minDistSq = d; nearest = obj; }
         }
         return nearest;
     }
