@@ -6,6 +6,7 @@ import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.objects.patterns.ShootingPattern;
 import com.Vanguard.frontend.objects.patterns.entityStrategy.EntityMovementPattern;
+import com.Vanguard.frontend.systems.AudioManager;
 import com.Vanguard.frontend.systems.HitFlashShader;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.Gdx;
@@ -272,6 +273,7 @@ public class Enemy extends EntityShooter {
         }
         if (wasAlive && this.hp == 0) { //dead
             destroy();
+            AudioManager.getInstance().playSound(AudioManager.SFX_ENEMY_DESTROY);
             return true;
         }
         return false;

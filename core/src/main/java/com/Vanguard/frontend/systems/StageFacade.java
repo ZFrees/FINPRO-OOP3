@@ -9,7 +9,11 @@ import com.Vanguard.frontend.objects.enemies.Bouncer;
 import com.Vanguard.frontend.objects.enemies.Bunker;
 import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.Vanguard.frontend.objects.enemies.Fighter;
+import com.Vanguard.frontend.objects.enemies.Cruiser;
+import com.Vanguard.frontend.objects.enemies.Gunship;
 import com.Vanguard.frontend.objects.enemies.Homer;
+import com.Vanguard.frontend.objects.enemies.Interceptor;
+import com.Vanguard.frontend.objects.enemies.Tank;
 import com.Vanguard.frontend.objects.enemies.ItemBox;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
@@ -37,7 +41,7 @@ import java.util.List;
 public class StageFacade {
     private static final float PLAYFIELD_WIDTH = 640f;
     private static final float PLAYFIELD_HEIGHT = 480f;
-    private static final int PLAYER_HP = 100;   // skala Djito (10x dari HP 10 milik Jaysen); peluru musuh = 10 damage
+    private static final int PLAYER_HP = Player.MAX_PLAYER_HP;
 
     // Slow Motion: mulai 0.35x lebih lambat, pulih secara eksponensial selama 5 detik
     private static final float SLOW_MO_DURATION = 5.0f;
@@ -54,7 +58,7 @@ public class StageFacade {
     private TextureRegion backgroundRegion;   // latar stage (lihat drawBackground)
     private String backgroundKey = "";
     private float backgroundScroll = 0f;      // piksel layar yang sudah tergulir
-    private static final float BACKGROUND_SCROLL_SPEED = 40f;   // piksel layar per detik
+    private static final float BACKGROUND_SCROLL_SPEED = 40f;   // piksel layar per detik (Tank.GROUND_SPEED harus sama)
 
     private float slowMoElapsed = SLOW_MO_DURATION;
     private float boxSpawnTimer = 5.5f;
@@ -137,9 +141,14 @@ public class StageFacade {
 
         randomItemTimer -= worldDelta;
         if (randomItemTimer <= 0f) {
-            randomItemTimer = MathUtils.random(10f, 15f);
+            randomItemTimer = MathUtils.random(9f, 14f);
             float spawnX = MathUtils.random(40f, Math.max(80f, width - 60f));
-            ItemType randomType = MathUtils.randomBoolean() ? ItemType.POWERUP : ItemType.FAIRY;
+            int roll = MathUtils.random(2);
+            ItemType randomType = switch (roll) {
+                case 0 -> ItemType.POWERUP;
+                case 1 -> ItemType.FAIRY;
+                default -> ItemType.BOOST;
+            };
             spawnItem(spawnX, height + 10f, randomType);
         }
     }
@@ -276,6 +285,10 @@ public class StageFacade {
                 else if (enemy instanceof Bouncer) e.type = "Bouncer";
                 else if (enemy instanceof Bunker) e.type = "Bunker";
                 else if (enemy instanceof Homer) e.type = "Homer";
+                else if (enemy instanceof Interceptor) e.type = "Interceptor";
+                else if (enemy instanceof Gunship) e.type = "Gunship";
+                else if (enemy instanceof Tank) e.type = "Tank";
+                else if (enemy instanceof Cruiser) e.type = "Cruiser";
                 else if (enemy instanceof ItemBox box) {
                     e.type = "ItemBox";
                     e.missileBoxM = box.isMissileBoxM();
@@ -364,6 +377,10 @@ public class StageFacade {
             case "Bouncer" -> enemy = ObjectFactory.createBouncer(e.x, e.y, name, maxHp);
             case "Bunker" -> enemy = ObjectFactory.createBunker(e.x, e.y, name, maxHp);
             case "Homer" -> enemy = ObjectFactory.createHomer(e.x, e.y, name, maxHp);
+            case "Interceptor" -> enemy = ObjectFactory.createInterceptor(e.x, e.y, name, maxHp);
+            case "Gunship" -> enemy = ObjectFactory.createGunship(e.x, e.y, name, maxHp);
+            case "Tank" -> enemy = ObjectFactory.createTank(e.x, e.y, name, maxHp);
+            case "Cruiser" -> enemy = ObjectFactory.createCruiser(e.x, e.y, name, maxHp);
             case "Overlord" -> enemy = ObjectFactory.createOverlord(e.x, e.y, player, getPlayfieldWidth(), getPlayfieldHeight());
             case "ItemBox" -> {
                 ItemBox box = ObjectFactory.createItemBox(e.x, e.y, e.missileBoxM);
@@ -445,14 +462,14 @@ public class StageFacade {
         render(batch, null);
     }
 
-    /** Peta latar per wave (GameMap, GameMap2, GameMap3 dari Jaysen); boss memakai peta terakhir. */
+    /** Peta latar per kelompok wave (GameMap, GameMap2, GameMap3 dari Jaysen); boss memakai peta terakhir. */
     private String currentMapKey() {
         if (waveManager.getCurrentState() instanceof EnemyWaveState waveState) {
-            return switch (waveState.getCurrentWave()) {
-                case 1 -> "map_main";
-                case 2 -> "map_2";
-                default -> "map_3";
-            };
+            int wave = waveState.getCurrentWave();
+            if (wave <= 3) return "map_main";   // wave 1-3
+            if (wave <= 6) return "map_2";      // wave 4-6
+            return "map_3";                     // wave 7-8
+
         }
         return "map_3";
     }

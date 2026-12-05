@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Demo slider volume</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin:0; height:100%; background:#02040c; overflow:hidden; }
+  #stage { position:absolute; left:0; top:0; width:1678px; height:937px; transform-origin:0 0; }
+  #stage img { position:absolute; display:block; user-select:none; -webkit-user-drag:none; pointer-events:none; }
+  .fill { position:absolute; overflow:hidden; pointer-events:none; }
+  .hit  { position:absolute; cursor:pointer; touch-action:none; outline:none; }
+</style>
+</head>
+<body>
+<div id="stage"><img src="background_clean.png" style="left:0;top:0"></div>
+<script>
+// Semua koordinat = piksel pada gambar asli 1678x937 (lihat slider_layout.json)
+const L = { trackX:652, trackY:401, fillX:670, fillY:418, fillH:26,
+            knobW:73, knobH:72, knobCX:36.5, knobCY:36,
+            minX:684, maxX:994, hitX:640, hitW:395, hitH:70 };
+const stage = document.getElementById('stage');
+
+function fit(){ // skala seluruh stage supaya muat di layar, posisi layer tetap relatif
+  const s = Math.min(innerWidth/1678, innerHeight/937);
+  stage.style.transform = `translate(${(innerWidth-1678*s)/2}px,${(innerHeight-937*s)/2}px) scale(${s})`;
+  return s;
+}
+addEventListener('resize', fit); fit();
+
+function makeSlider(name, cy, value, onChange){
+  const dy = cy - 430;
+  const track = Object.assign(new Image(), {src:'slider_track.png'});
+  track.style.cssText = `left:${L.trackX}px;top:${L.trackY+dy}px`;
+  const fillBox = document.createElement('div'); fillBox.className='fill';
+  fillBox.style.cssText = `left:${L.fillX}px;top:${L.fillY+dy}px;height:${L.fillH}px`;
+  const fillImg = Object.assign(new Image(), {src:'slider_fill.png'});
+  fillImg.style.cssText = 'left:0;top:0';
+  fillBox.appendChild(fillImg);
+  const knob = Object.assign(new Image(), {src:'slider_knob.png'});
+  const hit = document.createElement('div'); hit.className='hit'; hit.tabIndex = 0;
+  hit.style.cssText = `left:${L.hitX}px;top:${cy-L.hitH/2}px;width:${L.hitW}px;height:${L.hitH}px`;
+  stage.append(track, fillBox, knob, hit);   // urutan layer: track < fill < knob < hit
+
+  function set(v){
+    value = Math.min(1, Math.max(0, v));
+    const kx = L.minX + value*(L.maxX-L.minX);
+    fillBox.style.width = Math.max(0, kx - L.fillX) + 'px';   // CROP, bukan scale
+    knob.style.left = (kx - L.knobCX) + 'px';
+    knob.style.top  = (cy - L.knobCY) + 'px';
+    hit.setAttribute('role','slider'); hit.setAttribute('aria-label',name);
+    hit.setAttribute('aria-valuenow', Math.round(value*100));
+    onChange && onChange(name, value);
+  }
+  function fromPointer(e){
+    const s = fit();
+    const r = stage.getBoundingClientRect();
+    const x = (e.clientX - r.left)/s;                         // ke koordinat gambar asli
+    set((x - L.minX)/(L.maxX-L.minX));
+  }
+  let drag = false;
+  hit.addEventListener('pointerdown', e => { drag = true; hit.setPointerCapture(e.pointerId); fromPointer(e); });
+  hit.addEventListener('pointermove', e => { if (drag) fromPointer(e); });
+  hit.addEventListener('pointerup',   e => { drag = false; });
+  hit.addEventListener('pointercancel', () => { drag = false; });
+  hit.addEventListener('keydown', e => {
+    if (e.key==='ArrowRight'||e.key==='ArrowUp')   { set(value+0.05); e.preventDefault(); }
+    if (e.key==='ArrowLeft' ||e.key==='ArrowDown') { set(value-0.05); e.preventDefault(); }
+  });
+  set(value);
+  return { set, get:()=>value };
+}
+
+// Hubungkan ke audio kamu di sini:
+const onVolume = (name, v) => { window.volume = window.volume||{}; window.volume[name]=v; /* music.volume = v; ... */ };
+makeSlider('music', 430, 0.5, onVolume);
+makeSlider('sfx',   656, 0.5, onVolume);
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+{
+  "reference_size": [
+    1678,
+    937
+  ],
+  "note": "All coordinates are pixels in the original 1678x937 image (origin top-left).",
+  "track": {
+    "file": "slider_track.png",
+    "size": [
+      374,
+      59
+    ],
+    "topleft": [
+      652,
+      401
+    ]
+  },
+  "fill": {
+    "file": "slider_fill.png",
+    "size": [
+      338,
+      26
+    ],
+    "topleft": [
+      670,
+      418
+    ],
+    "usage": "Do NOT stretch. Crop/clip from the left: visible_width = knob_center_x - 670"
+  },
+  "knob": {
+    "file": "slider_knob.png",
+    "size": [
+      73,
+      72
+    ],
+    "pivot": [
+      36.5,
+      36.0
+    ],
+    "note": "pivot = exact centre of the image; place its centre at knob_center_x"
+  },
+  "value_range": {
+    "knob_center_x_min": 684,
+    "knob_center_x_max": 994,
+    "formula": "x = 684 + value*(994-684)"
+  },
+  "sliders": [
+    {
+      "name": "music",
+      "center_y": 430
+    },
+    {
+      "name": "sfx",
+      "center_y": 656
+    }
+  ],
+  "hit_area": {
+    "x": [
+      640,
+      1035
+    ],
+    "height": 70,
+    "note": "invisible rect around track+knob for pointer input"
+  }
+}

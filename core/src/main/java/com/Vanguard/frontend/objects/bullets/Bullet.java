@@ -2,10 +2,7 @@ package com.Vanguard.frontend.objects.bullets;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.patterns.bulletStrategy.BulletMovementPattern;
-import com.badlogic.gdx.Gdx;
-import com.Vanguard.frontend.objects.patterns.bulletStrategy.BulletMovementPattern;
 import com.Vanguard.frontend.objects.patterns.bulletStrategy.LinearBulletMovement;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -29,7 +26,7 @@ public class Bullet extends GameObject {
         this.vx = 0;
         this.vy = speed;
         this.damage = damage;
-        this.speed = speed;   // field speed milik GameObject (dibaca juga oleh pola gerak peluru)
+        this.speed = speed;
         this.batch = batch;
         this.texture = texture;
         this.bulletType = bulletType;
@@ -54,7 +51,7 @@ public class Bullet extends GameObject {
 
         this.angle = (float) Math.toDegrees(Math.atan2(vy, vx));
         this.speed = (float) Math.hypot(vx, vy);
-        this.bulletType = bulletType;   // peluru dari pool bisa berganti jenis
+        this.bulletType = bulletType;
         this.damage = damage;
         this.playerBullet = playerBullet;
         this.bounces = 0;
@@ -113,7 +110,7 @@ public class Bullet extends GameObject {
         }
     }
 
-    //getters
+    // getters
     public float getVx() { return (float) Math.cos(Math.toRadians(angle)) * speed; }
     public float getVy() { return (float) Math.sin(Math.toRadians(angle)) * speed; }
     public float getAngle() { return angle; }
@@ -121,10 +118,8 @@ public class Bullet extends GameObject {
     public boolean isPlayerBullet() { return playerBullet; }
     public Polygon getShotHitbox() { return getCoreHitbox(); }
     public boolean hasBeenGrazed() { return grazed; }
-    public int getBounces() { return bounces; }
-    public void addBounce() { bounces++; }
 
-    //setters
+    // setters
     public void setAngle(float angleDegrees) { this.angle = angleDegrees; }
     public void setGrazed(boolean grazed) { this.grazed = grazed; }
 
@@ -140,11 +135,11 @@ public class Bullet extends GameObject {
         TextureRegion region = this.spriteRegion;
         if (region == null) {
             if (texture == null) return;
-            region = this.spriteRegion = new TextureRegion(texture);   // cached
+            region = this.spriteRegion = new TextureRegion(texture);
         }
 
         targetBatch.draw(region,
-            x, y,                          // bottom-left, matches the hitbox
+            x, y,
             width / 2f, height / 2f,
             width, height,
             1f, 1f,
@@ -159,4 +154,8 @@ public class Bullet extends GameObject {
     public void setMovementPattern(BulletMovementPattern pattern) {
         this.movementPattern = (pattern != null) ? pattern : DEFAULT_MOVEMENT;
     }
+
+    // bouncy stuff
+    public int getBounces() { return bounces; }
+    public void addBounce() { bounces++; }
 }
