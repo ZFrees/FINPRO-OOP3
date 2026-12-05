@@ -2,15 +2,18 @@ package com.Vanguard.frontend.objects.items;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.patterns.itemStrategy.BounceAndRestMovement;
 import com.Vanguard.frontend.objects.patterns.itemStrategy.FloatingBobbingMovement;
 import com.Vanguard.frontend.objects.patterns.itemStrategy.ItemMovementPattern;
 import com.Vanguard.frontend.objects.patterns.itemStrategy.MagneticHomingMovement;
 import com.Vanguard.frontend.objects.patterns.itemStrategy.SineWaveDriftMovement;
 import com.Vanguard.frontend.systems.AssetManager;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
 
 public class Item extends GameObject {
     private static final String[] BULLET_CYCLE_KEYS = {
@@ -36,6 +39,9 @@ public class Item extends GameObject {
     private boolean bulletCycle = false;
     private boolean missileCycle = false;
     private int cycleIndex = 0;
+
+    // Timer bantu untuk pantulan cepat item_boost agar terus bergerak liar di layar
+    private float boostBounceRetriggerTimer = 0f;
 
     public Item(float x, float y, ItemType itemType) {
         this(x, y, 20f, 20f, 45f, null, null, itemType);
@@ -91,6 +97,17 @@ public class Item extends GameObject {
                 if (anim != null) setAnimation(anim);
                 this.baseMovementPattern = new FloatingBobbingMovement(speed, 18f, 3.5f);
             }
+            case BOOST -> {
+                TextureRegion boostReg = assets.getTextureRegion("item_boost");
+                if (boostReg != null) {
+                    setSprite(boostReg);
+                }
+                float screenMaxX = (Gdx.graphics != null && Gdx.graphics.getWidth() > 0)
+                    ? Gdx.graphics.getWidth() - 16f : 624f;
+                float initialVx = (MathUtils.randomBoolean() ? 1f : -1f) * 340f;
+                float initialVy = -210f;
+                this.baseMovementPattern = new BounceAndRestMovement(initialVx, initialVy, 16f, screenMaxX, 45f);
+            }
             case POINTS -> {
                 Animation<TextureRegion> anim = assets.getAnimation("item_points");
                 if (anim != null) setAnimation(anim);
@@ -99,7 +116,7 @@ public class Item extends GameObject {
             default -> this.baseMovementPattern = new FloatingBobbingMovement(speed, 15f, 4f);
         }
 
-        // Fallback bila animasi folder Items/* belum ada: pakai ikon lama dari branch Djito
+        // Fallback bila animasi folder belum ada
         if (animation == null && spriteRegion == null) {
             TextureRegion fallback = assets.getTextureRegion(bulletCycle ? "item_vulcan" : "item_generic");
             if (fallback != null) {
@@ -113,6 +130,9 @@ public class Item extends GameObject {
         if (this.itemType == ItemType.POINTS) {
             // Item points langsung tertarik secara magnetis ke arah player
             this.magneticMovement = new MagneticHomingMovement(player, 9999f, 45f, 360f, 8f);
+        } else if (this.itemType == ItemType.BOOST) {
+            // Radius magnet item_boost lebih kecil agar sulit ditangkap kecuali pemain mendekat / sedang Boost
+            this.magneticMovement = new MagneticHomingMovement(player, 65f, 0f, 320f, 7f);
         } else {
             // Item lain melayang sesuai pola awal lalu tertarik jika dekat dengan player
             this.magneticMovement = new MagneticHomingMovement(player, 110f, 55f, 340f, 7f);
@@ -152,6 +172,26 @@ public class Item extends GameObject {
                     cycleIndex = (cycleIndex + 1) % MISSILE_CYCLE_KEYS.length;
                 }
                 applyCycleFrame(AssetManager.getInstance());
+            }
+        }
+
+        // Jaga agar item_boost terus memantul cepat secara zig-zag saat meluncur turun
+        if (this.itemType == ItemType.BOOST && baseMovementPattern instanceof BounceAndRestMovement bounce) {
+            float screenMaxX = (Gdx.graphics != null && Gdx.graphics.getWidth() > 0)
+                ? Gdx.graphics.getWidth() - 16f : 624f;
+            bounce.setMaxX(screenMaxX);
+
+            // Pertahankan kecepatan horizontal tinggi setiap kali memantul di dinding
+            if (Math.abs(bounce.getVx()) < 260f) {
+                float dir = (bounce.getVx() >= 0f) ? 1f : -1f;
+                bounce.setVx(dir * 320f);
+            }
+
+            // Dorongan vertikal berkala agar item tidak berhenti di tengah layar
+            boostBounceRetriggerTimer += delta;
+            if (Math.abs(bounce.getVy()) < 35f || boostBounceRetriggerTimer >= 0.95f) {
+                boostBounceRetriggerTimer = 0f;
+                bounce.setVy(-MathUtils.random(140f, 220f));
             }
         }
 

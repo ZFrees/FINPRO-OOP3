@@ -214,6 +214,9 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) {
             stage.spawnItem(260f, 430f, ItemType.FAIRY);
         }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_5)) {
+            stage.spawnItem(300f, 430f, ItemType.BOOST);
+        }
     }
 
     // ====================================================

@@ -38,13 +38,16 @@ public class MagneticHomingMovement implements ItemMovementPattern {
         float dy = py - iy;
         float dist = (float) Math.hypot(dx, dy);
 
-        if (!magnetized && dist <= triggerRadius) {
+        boolean boostMagnet = target.isBoostActive();
+        if (!magnetized && (boostMagnet || dist <= triggerRadius)) {
             magnetized = true;
-            currentSpeed = Math.max(currentSpeed, 140f);
+            currentSpeed = Math.max(currentSpeed, boostMagnet ? 280f : 140f);
         }
 
         if (magnetized && dist > 0.001f) {
-            currentSpeed = Math.min(maxSpeed, currentSpeed + acceleration * 60f * delta);
+            float effectiveMaxSpeed = boostMagnet ? Math.max(maxSpeed, 480f) : maxSpeed;
+            float effectiveAccel = boostMagnet ? acceleration * 1.6f : acceleration;
+            currentSpeed = Math.min(effectiveMaxSpeed, currentSpeed + effectiveAccel * 60f * delta);
             item.setX(item.getX() + (dx / dist) * currentSpeed * delta);
             item.setY(item.getY() + (dy / dist) * currentSpeed * delta);
         } else {
