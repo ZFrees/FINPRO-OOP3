@@ -5,8 +5,10 @@ import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.enemies.Betty;
 import com.Vanguard.frontend.objects.enemies.Bouncer;
+import com.Vanguard.frontend.objects.enemies.Bunker;
 import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.Vanguard.frontend.objects.enemies.Fighter;
+import com.Vanguard.frontend.objects.enemies.Homer;
 import com.Vanguard.frontend.objects.enemies.ItemBox;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
@@ -23,6 +25,8 @@ public class LevelWaveManager {
     public static final int FIGHTER_HP = 50;
     public static final int BETTY_HP = 250;
     public static final int BOUNCER_HP = 75;
+    public static final int BUNKER_HP = Bunker.HP;   // 5x Fighter
+    public static final int HOMER_HP = 100;          // 2x Fighter
 
     private final List<GameObject> entities;
     private final BulletManager bulletManager;
@@ -95,6 +99,26 @@ public class LevelWaveManager {
 
     public Fighter spawnFighter(float x, float y) {
         return register(ObjectFactory.createFighter(x, y, "Fighter", FIGHTER_HP));
+    }
+
+    public Homer spawnHomer(float x, float y) {
+        return register(ObjectFactory.createHomer(x, y, "Homer", HOMER_HP));
+    }
+
+    /** Homer muncul di posisi acak dekat tepi atas, lalu melayang (hover) di area atas layar. */
+    public Homer spawnHomerAtRandomTop() {
+        return spawnHomer(MathUtils.random(40f, getScreenWidth() - 76f), getScreenHeight() - 120f);
+    }
+
+    public Bunker spawnBunker(float x, float y) {
+        return register(ObjectFactory.createBunker(x, y, "Bunker", BUNKER_HP));
+    }
+
+    /** Bunker muncul di posisi acak pada bagian atas layar, lalu diam di sana. */
+    public Bunker spawnBunkerAtRandomTop() {
+        float x = MathUtils.random(40f, getScreenWidth() - 90f);
+        float y = MathUtils.random(getScreenHeight() - 200f, getScreenHeight() - 90f);
+        return spawnBunker(x, y);
     }
 
     public Betty spawnBetty(float x, float y) {

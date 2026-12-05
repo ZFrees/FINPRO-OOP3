@@ -6,8 +6,10 @@ import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.enemies.Betty;
 import com.Vanguard.frontend.objects.enemies.Bouncer;
+import com.Vanguard.frontend.objects.enemies.Bunker;
 import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.Vanguard.frontend.objects.enemies.Fighter;
+import com.Vanguard.frontend.objects.enemies.Homer;
 import com.Vanguard.frontend.objects.enemies.ItemBox;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
@@ -19,7 +21,9 @@ import com.Vanguard.frontend.states.EnemyWaveState;
 import com.Vanguard.frontend.states.StageClearState;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Circle;
 import com.badlogic.gdx.math.Intersector;
@@ -47,6 +51,10 @@ public class StageFacade {
     private final CollisionReferee collisionReferee = new CollisionReferee();
     private final Player player;
     private LevelWaveManager waveManager;
+    private TextureRegion backgroundRegion;   // latar stage (lihat drawBackground)
+    private String backgroundKey = "";
+    private float backgroundScroll = 0f;      // piksel layar yang sudah tergulir
+    private static final float BACKGROUND_SCROLL_SPEED = 40f;   // piksel layar per detik
 
     private float slowMoElapsed = SLOW_MO_DURATION;
     private float boxSpawnTimer = 5.5f;
@@ -68,6 +76,7 @@ public class StageFacade {
     }
 
     public void update(float delta) {
+        backgroundScroll += BACKGROUND_SCROLL_SPEED * delta;
         float width = getPlayfieldWidth();
         float height = getPlayfieldHeight();
 
@@ -265,6 +274,8 @@ public class StageFacade {
                 else if (enemy instanceof Fighter) e.type = "Fighter";
                 else if (enemy instanceof Betty) e.type = "Betty";
                 else if (enemy instanceof Bouncer) e.type = "Bouncer";
+                else if (enemy instanceof Bunker) e.type = "Bunker";
+                else if (enemy instanceof Homer) e.type = "Homer";
                 else if (enemy instanceof ItemBox box) {
                     e.type = "ItemBox";
                     e.missileBoxM = box.isMissileBoxM();
@@ -351,6 +362,8 @@ public class StageFacade {
             case "Fighter" -> enemy = ObjectFactory.createFighter(e.x, e.y, name, maxHp);
             case "Betty" -> enemy = ObjectFactory.createBetty(e.x, e.y, name, maxHp);
             case "Bouncer" -> enemy = ObjectFactory.createBouncer(e.x, e.y, name, maxHp);
+            case "Bunker" -> enemy = ObjectFactory.createBunker(e.x, e.y, name, maxHp);
+            case "Homer" -> enemy = ObjectFactory.createHomer(e.x, e.y, name, maxHp);
             case "Overlord" -> enemy = ObjectFactory.createOverlord(e.x, e.y, player, getPlayfieldWidth(), getPlayfieldHeight());
             case "ItemBox" -> {
                 ItemBox box = ObjectFactory.createItemBox(e.x, e.y, e.missileBoxM);
@@ -381,6 +394,7 @@ public class StageFacade {
 
         // 1. Render background entities (Musuh, ItemBox, Item) & peluru musuh
         batch.begin();
+        drawBackground(batch);
         for (GameObject entity : entities) {
             if (entity != player && !entity.isDestroyed()) {
                 entity.render(batch);
@@ -429,6 +443,52 @@ public class StageFacade {
 
     public void render(SpriteBatch batch) {
         render(batch, null);
+    }
+
+    /** Peta latar per wave (GameMap, GameMap2, GameMap3 dari Jaysen); boss memakai peta terakhir. */
+    private String currentMapKey() {
+        if (waveManager.getCurrentState() instanceof EnemyWaveState waveState) {
+            return switch (waveState.getCurrentWave()) {
+                case 1 -> "map_main";
+                case 2 -> "map_2";
+                default -> "map_3";
+            };
+        }
+        return "map_3";
+    }
+
+    /**
+     * Menggambar peta latar yang bergulir ke bawah. Peta berupa gambar sangat tinggi (mis. 391x3822),
+     * jadi lebarnya diskalakan memenuhi layar dan hanya bagian setinggi layar yang digambar; berkas
+     * aslinya tidak diubah ukurannya. Peta mulai dari bagian bawah gambar lalu naik, dan mengulang dari
+     * awal bila sudah sampai ujung. Gulir diulang dari awal saat peta berganti (pergantian wave).
+     */
+    private void drawBackground(SpriteBatch batch) {
+        String key = currentMapKey();
+        if (!key.equals(backgroundKey)) {
+            backgroundKey = key;
+            backgroundRegion = null;
+            backgroundScroll = 0f;
+        }
+        if (backgroundRegion == null) {
+            TextureRegion source = AssetManager.getInstance().getTextureRegion(key);
+            if (source == null) return;
+            backgroundRegion = new TextureRegion(source);
+            backgroundRegion.getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        }
+        float screenW = getPlayfieldWidth();
+        float screenH = getPlayfieldHeight();
+        int texW = backgroundRegion.getTexture().getWidth();
+        int texH = backgroundRegion.getTexture().getHeight();
+
+        float scale = screenW / texW;                 // lebar peta memenuhi lebar layar
+        float visibleSrcH = Math.min(texH, screenH / scale);
+        float travel = Math.max(1f, texH - visibleSrcH);   // jarak gulir total (dalam piksel gambar asli)
+        float scrolled = (backgroundScroll / scale) % travel;
+        int srcTop = Math.round(travel - scrolled);   // koordinat y dari atas gambar
+
+        backgroundRegion.setRegion(0, srcTop, texW, Math.round(visibleSrcH));
+        batch.draw(backgroundRegion, 0f, 0f, screenW, screenH);
     }
 
     public void renderOverlay(ShapeRenderer shapeRenderer) {

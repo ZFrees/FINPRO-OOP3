@@ -48,3 +48,26 @@ Tidak disimpan: peluru yang sedang terbang, efek ledakan, special/wingman yang s
 - Kelas dayson yang tidak dibawa: `Main` monolitik lama, `Manager/CollisionManager`, `Manager/WaveManager`, `systems/EnemyManager` (digantikan CollisionReferee / LevelWaveManager di versi merged).
 - Server skor: set `DB_URL`, `DB_USER`, `DB_PASSWORD` (lihat `Backend/src/main/resources/application.properties`); alamat server game ada di `ScoreApi.BASE_URL` (default `http://localhost:8080`). Bila server tidak jalan, game tetap bisa dimainkan; menu menampilkan "Server tidak terhubung".
 - **Belum dikompilasi**: lingkungan pembuatan tidak punya akses ke dependensi libGDX/Spring. Jalankan `./gradlew lwjgl3:run` untuk mencoba.
+
+---
+
+# Merge Jaysen1 + Djito1
+
+## Dari Jaysen1
+- Paket aset baru dipakai di game: kapal player per senjata (`Player/PlayerV|L|P.png`), peluru player (`Bullet/Player/*`), peluru musuh default (`Bullet/Enemy/EnemyBullet1.png`; EnemyBullet1-7 terdaftar sebagai `enemy_bullet_1..7`), item beranimasi (`Items/*`), ledakan, Missiles/Bomb, musuh Entity/Enemy/* (terdaftar, belum dipakai wave).
+- Animasi sprite Shield player (`Ability/Shield.png`, grid 8x6; kode Jaysen memanggil `Ability/fx-shield.png` yang tidak ada, jadi path diperbaiki). Lingkaran biru sementara dihapus.
+- Plasma: lebar 7 px dan tinggi segmen 46 px sesuai `Plasma.png` asli.
+- Folder `Item/` milik Jaysen digabung ke `Items/` (isi `Items/PowerUp` diganti versi Jaysen: UPS 6 frame).
+- GameMap, GameMap2, GameMap3 -> `Background/`; dipakai bergulir per wave (wave 1 = GameMap, wave 2 = GameMap2, wave 3 dan boss = GameMap3). `Background/Stage1.png` tidak dipakai lagi.
+
+## Dari Djito1
+- Musuh **Homer** (`Enemy/Homer.png`): HP 100, muncul di wave 3 menggantikan 2 Fighter (urutan ke-3 dan ke-7), tombol debug `H`. Ikut Save/Load.
+- Overlord: pola serangan baru (peluru pantul tiap 3 serangan, damage 5/10).
+- Bullet: peluru digambar dari pojok kiri-bawah (sama dengan hitbox); efek ledakan peluru disesuaikan ke titik tengah.
+- HomingBulletMovement: delay + durasi homing berbasis waktu peluru. Rudal player tetap hanya mengejar Enemy; peluru Homer memakai `targetAnyObject()` agar mengejar player.
+- Bouncer.png versi baru.
+
+## Penyesuaian saat merge
+- `CompositeShootingPattern` Djito1 menambah `every.add(1)` di `add(pattern)` yang membuat daftar tidak sinkron dengan versi merge -> tidak diambil.
+- `Bullet.update` Djito1 menambah stateTime dua kali -> diperbaiki; `bulletType` di `init()` dikembalikan.
+- Aset Djito lama (`Player/player.png`, `bullet_spray.png`, dst.) tetap menjadi cadangan bila aset Jaysen tidak ditemukan.

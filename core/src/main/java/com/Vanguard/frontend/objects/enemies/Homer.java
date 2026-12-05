@@ -32,7 +32,8 @@ public class Homer extends Enemy {
         setShootingPattern(new AimedSpreadShot(BULLET_SPEED, 3, 50f, BULLET_DAMAGE, target)
             .withBulletMovement(new HomingBulletMovement(List.of(target), BULLET_SPEED, TURN_RATE, HOMING_TIME)
                 .withDelay(HOMING_DELAY)
-                .withDuration(HOMING_TIME)));
+                .withDuration(HOMING_TIME)
+                .targetAnyObject()));
 
         setShootTiming(0.8f, 1f, Integer.MAX_VALUE);
         setBurst(2, 0.4f, 2.2f);

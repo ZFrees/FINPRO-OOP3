@@ -5,8 +5,8 @@ import com.Vanguard.frontend.systems.LevelWaveManager;
 /**
  * 3 wave musuh branch Djito:
  *  wave 1 : Fighter
- *  wave 2 : Fighter + Bouncer bergantian
- *  wave 3 : Betty (hover) + Fighter + Bouncer
+ *  wave 2 : Fighter + Bouncer bergantian (+1 Bunker)
+ *  wave 3 : Betty (hover) + Fighter + Bouncer (+2 Bunker, 2 Homer menggantikan Fighter)
  * Setelah semua musuh wave 3 kalah, stage lanjut ke boss Overlord ({@link BossWaveState}).
  */
 public class EnemyWaveState implements WaveState {
@@ -71,12 +71,17 @@ public class EnemyWaveState implements WaveState {
         switch (currentWave) {
             case 1 -> manager.spawnFighterAtRandomTop();
             case 2 -> {
-                if (spawnedInWave % 2 == 0) manager.spawnFighterAtRandomTop();
+                if (spawnedInWave == 5) manager.spawnBunkerAtRandomTop();
+                else if (spawnedInWave % 2 == 0) manager.spawnFighterAtRandomTop();
                 else manager.spawnBouncerAtTopCorner();
             }
             default -> {
                 if (spawnedInWave == 0) {
                     manager.spawnBetty(manager.getScreenWidth() / 2f - 36f, manager.getScreenHeight() - 100f);
+                } else if (spawnedInWave == 4 || spawnedInWave == 7) {
+                    manager.spawnBunkerAtRandomTop();
+                } else if (spawnedInWave == 2 || spawnedInWave == 6) {
+                    manager.spawnHomerAtRandomTop();
                 } else if (spawnedInWave % 2 == 0) {
                     manager.spawnFighterAtRandomTop();
                 } else {

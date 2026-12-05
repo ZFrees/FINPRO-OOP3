@@ -14,7 +14,7 @@ public class PauseMenu {
 
     private final SpriteBatch batch = new SpriteBatch();
     private final OrthographicCamera camera = UiSpace.createCamera();
-    private final Texture background = new Texture(Gdx.files.internal("Pause.png"));
+    private final Texture background = new Texture(Gdx.files.internal("UI/Pause.png"));
 
     public Action render() {
         batch.setProjectionMatrix(camera.combined);

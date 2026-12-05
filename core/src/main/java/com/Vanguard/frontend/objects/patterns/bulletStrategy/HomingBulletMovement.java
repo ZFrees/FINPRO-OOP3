@@ -12,6 +12,7 @@ public class HomingBulletMovement implements BulletMovementPattern {
     private final float turnRateDegrees;
     private float homingDelay = 0f;
     private float homingDuration;
+    private boolean enemiesOnly = true;   // true: hanya Enemy yang bisa dikenai (rudal player); false: objek aktif apa pun (peluru musuh -> player)
 
     public HomingBulletMovement(List<GameObject> entities, float baseSpeed, float turnRateDegrees, float homingDuration) {
         this.entities = entities;
@@ -26,6 +27,9 @@ public class HomingBulletMovement implements BulletMovementPattern {
 
     public HomingBulletMovement withDelay(float seconds)    { this.homingDelay = seconds; return this; }
     public HomingBulletMovement withDuration(float seconds) { this.homingDuration = seconds; return this; }
+
+    /** Untuk peluru musuh: daftar target (mis. player) boleh berisi objek apa pun, bukan hanya Enemy. */
+    public HomingBulletMovement targetAnyObject() { this.enemiesOnly = false; return this; }
 
     @Override
     public void move(Bullet bullet, float delta) {
@@ -65,7 +69,8 @@ public class HomingBulletMovement implements BulletMovementPattern {
         GameObject nearest = null;
         float minDistSq = Float.MAX_VALUE;
         for (GameObject obj : entities) {
-            if (obj == null || !obj.isActive()) continue;      // was: instanceof Enemy + isDamageable
+            if (obj == null || !obj.isActive()) continue;
+            if (enemiesOnly && !(obj instanceof Enemy enemy && !enemy.isDestroyed() && enemy.isDamageable())) continue;
             float dx = obj.getX() + obj.getWidth() / 2f - x;
             float dy = obj.getY() + obj.getHeight() / 2f - y;
             float d = dx * dx + dy * dy;

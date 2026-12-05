@@ -136,7 +136,7 @@ public class BulletManager {
     public void explode(Bullet b) {
         if (b == null || b.isDestroyed()) return;
         bursts.add(new BulletBurst(
-            b.getX(), b.getY(),   // (x, y) peluru = titik tengah
+            b.getX() + b.getWidth() / 2f, b.getY() + b.getHeight() / 2f,   // (x, y) peluru = pojok kiri-bawah -> ambil titik tengah
             Math.max(b.getWidth(), b.getHeight())));
         b.destroy();
     }
