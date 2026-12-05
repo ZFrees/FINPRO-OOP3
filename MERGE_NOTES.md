@@ -95,3 +95,24 @@ Semua jenis baru ikut Save/Load. Save lama tetap bisa dimuat (wave 1-3 tidak ber
 - Hook: Player (tembak, special, hancur/kehilangan nyawa), Enemy.takeDamage (musuh hancur, mencakup peluru/bom/missile/wingman), LevelWaveManager (musuh menembak).
 - AudioManager: SFX yang sama dibatasi minimal 0.04 s antar putaran; volume SFX 0.30.
 - Belum dikompilasi/dijalankan.
+
+# Merge: FINPRO-OOP3-Djito (lanjutan) + FINPRO-OOP3-Vikko
+
+## Dari Vikko
+- Item **Boost** (`ItemType.BOOST`, `Items/Boost/1.png`): memantul & berputar, diambil -> 3,5 dtk fire rate +38%, gerak +25%, rudal berformasi V, item lain tertarik magnet. Muncul acak bersama PowerUp/Fairy; tombol debug **5**. Sisa waktu Boost ikut disimpan di Save.
+- **Plasma 10 level**: lebar, kecepatan, damage dan tingkat belok naik per level; level 5-7 = 2 sinar, 8-10 = 3 sinar.
+- Peluru kini berputar mengikuti arah gerak (Bullet.angle).
+- **HP player 5** (`Player.MAX_PLAYER_HP`).
+
+## Dari Djito
+- Wave 1-4 rancangan baru (spawn berskrip berformasi). Wave lama saya (musuh baru Interceptor/Gunship/Tank/Cruiser) menjadi **wave 5-9**, lalu boss Overlord. Peta latar: wave 1-3 GameMap, 4-6 GameMap2, 7-9 GameMap3.
+- Balance: kecepatan peluru Betty 700 / Bouncer 800 / Bunker 500 / Fighter 700 / Homer 450; Fighter menukik lebih lambat; Betty HP 500, Homer HP 200; Overlord HP 7500 dengan peluru homing & lebih banyak peluru; arah awal Bouncer mengikuti sisi layar; `CompositeShootingPattern.reset()` juga mereset callCount.
+- Damage player diturunkan: segmen Plasma /4, rudal /2.
+- Jendela **480x720** (portrait). Menu/pause/overlay memakai ruang UI 640x480 yang diskalakan, jadi gambarnya akan terlihat melar.
+
+## Keputusan dan penyesuaian
+- Konflik HP: HP 5 dipilih; damage musuh dikonversi di `Player.bulletDamageToHp` (peluru 10 -> 1, Bunker 30 -> 3) dan `contactDamageToHp` (tabrakan 50 -> 2, Bunker 150 -> 6). Nilai damage di tiap musuh tidak diubah.
+- Damage Plasma Vikko digabung dengan nerf /4 Djito (rumus Vikko dibagi 4, minimum 1).
+- Tidak diambil: `stateTime` ganda di Bullet.update milik Djito (bug lama), `Homer.png` di root assets, penghapusan `clearEnemyBullets` di Player (versi Djito lama).
+- Save lama (wave/enemy) tidak kompatibel penuh karena nomor wave bergeser.
+- Belum dikompilasi/dijalankan (hanya pemeriksaan javac tanpa libGDX).

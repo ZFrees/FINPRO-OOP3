@@ -9,6 +9,7 @@ public enum ItemType {
     POWERUP,
     POINTS,
     FAIRY,
+    BOOST,
     SHOTPATT,
     MISSILE,
     POWERUPS

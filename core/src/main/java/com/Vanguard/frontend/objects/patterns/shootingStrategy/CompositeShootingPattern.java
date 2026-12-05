@@ -120,6 +120,7 @@ public class CompositeShootingPattern implements ShootingPattern {
     public void reset() {
         index = 0;
         shotsInCurrent = 0;
+        callCount = 0;
     }
 
     public int getCurrentIndex() { return index; }

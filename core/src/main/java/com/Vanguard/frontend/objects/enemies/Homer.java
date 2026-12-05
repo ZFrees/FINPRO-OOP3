@@ -12,7 +12,7 @@ import java.util.List;
 
 public class Homer extends Enemy {
     private static final float WIDTH = 36f, HEIGHT = 36f;
-    private static final float BULLET_SPEED = 280f;
+    private static final float BULLET_SPEED = 450f;
     private static final int BULLET_DAMAGE = 10;
     private static final float TURN_RATE = 80f;
     private static final float HOMING_DELAY = 0.4f;

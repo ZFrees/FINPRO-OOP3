@@ -41,7 +41,7 @@ import java.util.List;
 public class StageFacade {
     private static final float PLAYFIELD_WIDTH = 640f;
     private static final float PLAYFIELD_HEIGHT = 480f;
-    private static final int PLAYER_HP = 100;   // skala Djito (10x dari HP 10 milik Jaysen); peluru musuh = 10 damage
+    private static final int PLAYER_HP = Player.MAX_PLAYER_HP;
 
     // Slow Motion: mulai 0.35x lebih lambat, pulih secara eksponensial selama 5 detik
     private static final float SLOW_MO_DURATION = 5.0f;
@@ -141,9 +141,14 @@ public class StageFacade {
 
         randomItemTimer -= worldDelta;
         if (randomItemTimer <= 0f) {
-            randomItemTimer = MathUtils.random(10f, 15f);
+            randomItemTimer = MathUtils.random(9f, 14f);
             float spawnX = MathUtils.random(40f, Math.max(80f, width - 60f));
-            ItemType randomType = MathUtils.randomBoolean() ? ItemType.POWERUP : ItemType.FAIRY;
+            int roll = MathUtils.random(2);
+            ItemType randomType = switch (roll) {
+                case 0 -> ItemType.POWERUP;
+                case 1 -> ItemType.FAIRY;
+                default -> ItemType.BOOST;
+            };
             spawnItem(spawnX, height + 10f, randomType);
         }
     }

@@ -3,9 +3,12 @@ package com.Vanguard.frontend.objects;
 import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.patterns.ShootingPattern;
+import com.Vanguard.frontend.objects.patterns.bulletStrategy.BulletMovementPattern;
+import com.Vanguard.frontend.objects.patterns.bulletStrategy.FantasySealMovement;
 import com.Vanguard.frontend.objects.patterns.bulletStrategy.HomingBulletMovement;
 import com.Vanguard.frontend.objects.patterns.shootingStrategy.FrontShot;
 import com.Vanguard.frontend.objects.patterns.shootingStrategy.SpreadShot;
+import com.Vanguard.frontend.objects.patterns.shootingStrategy.VFormationShot;
 import com.Vanguard.frontend.objects.patterns.shootingStrategy.VMissileShot;
 import com.Vanguard.frontend.objects.specials.BombWeapon;
 import com.Vanguard.frontend.objects.specials.MissileWeapon;
@@ -38,6 +41,18 @@ public class Player extends EntityShooter {
         WINGMAN_SUPPORT
     }
 
+    public static final int MAX_PLAYER_HP = 5;
+    public static final float BOOST_DURATION = 3.5f;
+
+    /** Damage musuh ditulis dalam skala 10x (peluru 10, tabrakan 50); HP player 5 sehingga dikonversi. */
+    public static int bulletDamageToHp(int enemyDamage) {
+        return Math.max(1, Math.round(enemyDamage / 10f));
+    }
+
+    public static int contactDamageToHp(int enemyDamage) {
+        return Math.max(1, Math.round(enemyDamage / 25f));
+    }
+
     private String name = "Vanguard";
     private int hp;
     private int maxHp;
@@ -67,9 +82,9 @@ public class Player extends EntityShooter {
     public static final int MAX_LEVEL = 10;
     private static final float MAX_SPREAD_DEG = 120f;
     private static final float BULLET_SPEED = 800f;
-    private static final int BULLET_DAMAGE = 10;   // skala Djito (sebelumnya 1 di branch Jaysen)
+    private static final int BULLET_DAMAGE = 10;
     private static final float FIRE_INTERVAL = 0.15f;
-    private static final float PLASMA_FIRE_INTERVAL = 0.016f; // Interval rapat agar sinar Plasma nyambung utuh
+    private static final float PLASMA_FIRE_INTERVAL = 0.016f;
     private static final float MISSILE_INTERVAL = 0.45f;
 
     private static final float STRAIGHT_SPEED = 800f;
@@ -90,12 +105,13 @@ public class Player extends EntityShooter {
     private int missileLevel = 0; // 0 = belum aktif, 1..4 = missile1..missile4
     private boolean homingMissileMode = true; // true = h (Homing), false = m (FantasySeal)
 
-    // PowerUp stack (maksimal 3) & status Shield / Slow Motion aktif
+    // PowerUp stack (maksimal 3) & status Shield / Slow Motion / Boost aktif
     public static final int MAX_POWERUP_STACK = 3;
     private final Deque<PowerUpAbility> powerUpQueue = new ArrayDeque<>();
     private float shieldTimer = 0f;
     private float shieldAnimTime = 0f;   // waktu animasi sprite Shield (start -> loop -> break)
     private float slowMotionTimer = 0f;
+    private float boostTimer = 0f;
 
     private final ShootingPattern[][] patterns = buildPatterns();
 
@@ -112,9 +128,10 @@ public class Player extends EntityShooter {
                 new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE,
                     STRAIGHT_SPACING, null, null, STRAIGHT_SPRITE);
 
-            // 2: Plasma (FrontShot menggunakan placeholder kotak ungu tua)
+            // 2: Plasma (Level 1..10 meningkatkan damage & jumlah jalur)
+            int plasmaDamage = BULLET_DAMAGE + (level - 1) * 2;
             result[WEAPON_PLASMA][level - 1] =
-                new FrontShot(660f, BULLET_DAMAGE, PLASMA_SPRITE);
+                new FrontShot(660f + (level - 1) * 15f, plasmaDamage, PLASMA_SPRITE);
         }
         return result;
     }
@@ -127,8 +144,8 @@ public class Player extends EntityShooter {
             speed, batch, texture);
         this.spawnX = 280;
         this.spawnY = 50;
-        this.hp = hp;
-        this.maxHp = hp;
+        this.maxHp = MAX_PLAYER_HP;
+        this.hp = Math.max(1, Math.min(MAX_PLAYER_HP, hp > 0 ? hp : MAX_PLAYER_HP));
         this.power = clampLevel(power);
         this.weaponLevels[WEAPON_SPRAY] = this.power;
         this.speed = speed;
@@ -143,8 +160,8 @@ public class Player extends EntityShooter {
         this.spawnX = x;
         this.spawnY = y;
         this.name = (name != null) ? name : "Vanguard";
-        this.hp = hp;
-        this.maxHp = hp;
+        this.maxHp = MAX_PLAYER_HP;
+        this.hp = Math.max(1, Math.min(MAX_PLAYER_HP, hp > 0 ? hp : MAX_PLAYER_HP));
         this.power = clampLevel(power > 0 ? power : 1);
         this.weaponLevels[WEAPON_SPRAY] = this.power;
         this.spellCards = Math.max(0, spellCards);
@@ -215,13 +232,17 @@ public class Player extends EntityShooter {
         if (slowMotionTimer > 0f) {
             slowMotionTimer = Math.max(0f, slowMotionTimer - delta);
         }
+        if (boostTimer > 0f) {
+            boostTimer = Math.max(0f, boostTimer - delta);
+        }
     }
 
     public void input() {
         if (Gdx.graphics == null) return;
         float delta = Gdx.graphics.getDeltaTime();
         focused = Gdx.input != null && Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT);
-        float moveSpeed = focused ? speed * 0.45f : speed;
+        float baseMoveSpeed = isBoostActive() ? speed * 1.25f : speed;
+        float moveSpeed = focused ? baseMoveSpeed * 0.45f : baseMoveSpeed;
         if (Gdx.input != null) {
             if (Gdx.input.isKeyPressed(Input.Keys.W) || Gdx.input.isKeyPressed(Input.Keys.UP)) {
                 this.y += moveSpeed * delta;
@@ -264,12 +285,20 @@ public class Player extends EntityShooter {
         this.slowMotionTimer = Math.max(this.slowMotionTimer, durationSeconds);
     }
 
+    public void activateBoost(float durationSeconds) {
+        this.boostTimer = Math.max(this.boostTimer, durationSeconds);
+    }
+
     public boolean hasActiveShield() {
         return shieldTimer > 0f;
     }
 
     public boolean isSlowMotionActive() {
         return slowMotionTimer > 0f;
+    }
+
+    public boolean isBoostActive() {
+        return boostTimer > 0f;
     }
 
     public boolean canConvertEnemyBulletsToPoints() {
@@ -287,58 +316,116 @@ public class Player extends EntityShooter {
         if (Gdx.input.isKeyPressed(Input.Keys.Z)) {
             float originX = this.x + getEffectiveWidth() / 2f;
             float originY = this.y + getEffectiveHeight();
+            float fireRateMultiplier = isBoostActive() ? 0.62f : 1.0f; // +38% fire rate saat Boost
 
             // 1. Senjata utama (Vulcan / Laser / Plasma)
             if (weapon == WEAPON_PLASMA) {
-                if (lastBullet >= PLASMA_FIRE_INTERVAL) {
+                int activeLvl = weaponLevels[WEAPON_PLASMA];
+                // Interval makin rapat seiring kenaikan level Plasma & Boost
+                float levelInterval = Math.max(0.010f, PLASMA_FIRE_INTERVAL - (activeLvl - 1) * 0.0005f);
+                float effectivePlasmaInterval = levelInterval * fireRateMultiplier;
+
+                if (lastBullet >= effectivePlasmaInterval) {
                     lastBullet = 0f;
-                    int activeLvl = weaponLevels[WEAPON_PLASMA];
-                    float beamWidth = 7f + (activeLvl - 1) * 2.5f; // Level 1 = 7px (lebar aset Plasma.png)
+                    firePlasmaScaled(originX, originY, activeLvl, bulletManager);
 
-                    // FrontShot menembakkan segmen kotak ungu tua yang saling tumpang tindih
-                    // sehingga membentuk 1 garis sinar Plasma utuh tanpa putus-putus
-                    FrontShot plasmaShot = new FrontShot(660f, (1 + (activeLvl / 4)) * BULLET_DAMAGE, PLASMA_SPRITE)
-                        .withBulletMovement(new HomingBulletMovement(bulletManager.getEntities(), 660f, 380f, 3.5f));
-                    plasmaShot.execute(originX - (beamWidth / 2f), originY - 6f, bulletManager, true);
-
-                    List<Bullet> activeBullets = bulletManager.getActivePlayerBullets();
-                    if (!activeBullets.isEmpty()) {
-                        Bullet fired = activeBullets.get(activeBullets.size() - 1);
-                        fired.setWidth(beamWidth);
-                        fired.setHeight(46f); // Tinggi aset Plasma.png (46px) > jarak antar-frame agar selalu menyatu
-                    }
-
-                    if (lastPlasmaSound >= FIRE_INTERVAL) {
+                    if (lastPlasmaSound >= FIRE_INTERVAL * fireRateMultiplier) {
                         lastPlasmaSound = 0f;
                         AudioManager.getInstance().playSound(AudioManager.SFX_PLAYER_SHOOT);
                     }
                 }
-            } else if (lastBullet >= FIRE_INTERVAL) {
+            } else if (lastBullet >= FIRE_INTERVAL * fireRateMultiplier) {
                 lastBullet = 0f;
                 int activeLvl = weaponLevels[weapon];
                 patterns[weapon][activeLvl - 1].execute(originX, originY, bulletManager, true);
                 AudioManager.getInstance().playSound(AudioManager.SFX_PLAYER_SHOOT);
             }
 
-            // 2. Missiles V-Formation (4 jalur: 2 kiri, 2 kanan) bersamaan dengan tombol Z
-            if (missileLevel > 0 && lastMissile >= MISSILE_INTERVAL) {
+            // 2. Missiles bersamaan dengan tombol Z
+            // Saat Boost aktif: gunakan VFormationShot dengan BulletMovementPattern rudal yang sama
+            float effectiveMissileInterval = MISSILE_INTERVAL * fireRateMultiplier;
+            if (missileLevel > 0 && lastMissile >= effectiveMissileInterval) {
                 lastMissile = 0f;
-                int missileDamage = (2 + missileLevel) * BULLET_DAMAGE;
-                VMissileShot vShot = new VMissileShot(
-                    homingMissileMode,
-                    missileLevel,
-                    missileDamage,
-                    290f + missileLevel * 25f,
-                    bulletManager.getEntities()
-                );
-                vShot.execute(originX, this.y + getEffectiveHeight() * 0.5f, bulletManager, true);
+                int missileDamage = (2 + missileLevel) * BULLET_DAMAGE / 2;   // penyeimbangan Djito
+                float missileSpeed = 290f + missileLevel * 25f;
+                float missileOriginY = this.y + getEffectiveHeight() * 0.5f;
+
+                if (isBoostActive()) {
+                    String animKey = "missile" + missileLevel;
+                    BulletMovementPattern missileStrategy = homingMissileMode
+                        ? new HomingBulletMovement(bulletManager.getEntities(), missileSpeed, 260f, 3.0f)
+                        : new FantasySealMovement(bulletManager.getEntities(), 0.22f, missileSpeed * 1.15f, 320f);
+
+                    int beforeCount = bulletManager.getActivePlayerBullets().size();
+                    VFormationShot boostVShot = new VFormationShot(
+                        missileSpeed,
+                        missileDamage,
+                        14f,
+                        14f,
+                        null,
+                        animKey
+                    ).withBulletMovement(missileStrategy);
+                    boostVShot.execute(originX, missileOriginY, bulletManager, true);
+
+                    Animation<TextureRegion> missileAnim = AssetManager.getInstance().getAnimation(animKey);
+                    if (missileAnim != null) {
+                        List<Bullet> activeBullets = bulletManager.getActivePlayerBullets();
+                        for (int i = beforeCount; i < activeBullets.size(); i++) {
+                            activeBullets.get(i).setAnimation(missileAnim);
+                        }
+                    }
+                } else {
+                    VMissileShot vShot = new VMissileShot(
+                        homingMissileMode,
+                        missileLevel,
+                        missileDamage,
+                        missileSpeed,
+                        bulletManager.getEntities()
+                    );
+                    vShot.execute(originX, missileOriginY, bulletManager, true);
+                }
+            }
+        }
+    }
+
+    /**
+     * Scaling level 1..10 untuk tipe senjata Plasma:
+     * - Level 1..4 : 1 sinar Plasma utama yang makin lebar & kuat
+     * - Level 5..7 : 2 sinar Plasma paralel (kiri & kanan)
+     * - Level 8..10: 3 sinar Plasma (tengah + sayap kiri/kanan)
+     */
+    private void firePlasmaScaled(float originX, float originY, int activeLvl, BulletManager bulletManager) {
+        float beamWidth = 7f + (activeLvl - 1) * 1.8f;
+        float plasmaSpeed = 660f + (activeLvl - 1) * 18f;
+        int segmentDamage = Math.max(1, (BULLET_DAMAGE + (activeLvl - 1) * 2) / 4);   // /4: penyeimbangan Djito (tembakan tiap 0,016 dtk)
+        float turnRate = 3.2f + (activeLvl - 1) * 0.25f;
+
+        float[] xOffsets;
+        if (activeLvl >= 8) {
+            xOffsets = new float[]{ -16f, 0f, 16f };
+        } else if (activeLvl >= 5) {
+            xOffsets = new float[]{ -10f, 10f };
+        } else {
+            xOffsets = new float[]{ 0f };
+        }
+
+        for (float offset : xOffsets) {
+            FrontShot plasmaShot = new FrontShot(plasmaSpeed, segmentDamage, PLASMA_SPRITE)
+                .withBulletMovement(new HomingBulletMovement(bulletManager.getEntities(), plasmaSpeed, 380f, turnRate));
+            plasmaShot.execute(originX + offset - (beamWidth / 2f), originY - 6f, bulletManager, true);
+
+            List<Bullet> activeBullets = bulletManager.getActivePlayerBullets();
+            if (!activeBullets.isEmpty()) {
+                Bullet fired = activeBullets.get(activeBullets.size() - 1);
+                fired.setWidth(beamWidth);
+                fired.setHeight(16f);
             }
         }
     }
 
     /**
      * Tombol X: menembakkan special yang sedang dipilih. Setiap pemakaian memakai 1 spell card
-     * (aturan Jaysen) dan harus menunggu cooldown milik special tersebut (aturan Djito).
+     * dan harus menunggu cooldown milik special tersebut.
      */
     public SpecialAttack shootSpecial() {
         if (Gdx.graphics == null || Gdx.input == null) return null;
@@ -469,9 +556,10 @@ public class Player extends EntityShooter {
         this.hp -= damage;
         if (this.hp <= 0) {
             if (this.lives > 1) {
-                // Respawn langsung di layar tanpa reset gameplay
+                // Respawn langsung di layar dengan maxHp = 5
                 this.lives--;
-                this.hp = this.maxHp;
+                this.maxHp = MAX_PLAYER_HP;
+                this.hp = MAX_PLAYER_HP;
                 this.x = spawnX;
                 this.y = spawnY;
                 this.invulnerableTimer = 2.5f;
@@ -518,11 +606,13 @@ public class Player extends EntityShooter {
                 }
             }
 
+            case BOOST -> activateBoost(BOOST_DURATION);
+
             case POINTS -> addScore(500L);
 
             case FAIRY -> {
                 this.lives++;
-                this.hp = this.maxHp;
+                this.hp = MAX_PLAYER_HP;
                 notifyObservers();
             }
         }
@@ -562,7 +652,8 @@ public class Player extends EntityShooter {
     public void resetGame() {
         this.x = spawnX;
         this.y = spawnY;
-        this.hp = this.maxHp;
+        this.maxHp = MAX_PLAYER_HP;
+        this.hp = MAX_PLAYER_HP;
         this.lives = 3;
         this.spellCards = 3;
         this.lastSpecial = 10f;
@@ -576,6 +667,7 @@ public class Player extends EntityShooter {
         this.shieldTimer = 0f;
         this.shieldAnimTime = 0f;
         this.slowMotionTimer = 0f;
+        this.boostTimer = 0f;
         setWeapon(WEAPON_SPRAY);
         this.score = 0;
         this.grazeCount = 0;
@@ -604,6 +696,7 @@ public class Player extends EntityShooter {
 
     public String getName() { return name; }
     public int getHp() { return hp; }
+    public int getMaxHp() { return maxHp; }
     public int getLives() { return lives; }
     public int getSpellCards() { return spellCards; }
     public int getGrazeCount() { return grazeCount; }
@@ -621,7 +714,10 @@ public class Player extends EntityShooter {
     private static int clampLevel(int p) { return Math.max(1, Math.min(MAX_LEVEL, p)); }
     public float getSpeed() { return speed; }
     public long getScore() { return score; }
-    public void addHp(int hp) { this.hp += hp; notifyObservers(); }
+    public void addHp(int hp) {
+        this.hp = Math.max(0, Math.min(MAX_PLAYER_HP, this.hp + hp));
+        notifyObservers();
+    }
     public void addScore(int score) { addScore((long) score); }
     public void addScore(long score) {
         this.score += score;
@@ -632,7 +728,6 @@ public class Player extends EntityShooter {
     // Save / Load (menu dayson)
     // ====================================================
 
-    /** Snapshot status player untuk fitur Save Game. Field public + konstruktor kosong agar bisa di-serialize libGDX Json. */
     public static class State {
         public int hp;
         public int lives;
@@ -651,6 +746,7 @@ public class Player extends EntityShooter {
         public float invulnerableTimer;
         public float shieldTimer;
         public float slowMotionTimer;
+        public float boostTimer;
         public ArrayList<String> powerUps = new ArrayList<>();
 
         public State() {
@@ -676,6 +772,7 @@ public class Player extends EntityShooter {
         st.invulnerableTimer = invulnerableTimer;
         st.shieldTimer = shieldTimer;
         st.slowMotionTimer = slowMotionTimer;
+        st.boostTimer = boostTimer;
         for (PowerUpAbility ability : powerUpQueue) {
             st.powerUps.add(ability.name());
         }
@@ -685,7 +782,8 @@ public class Player extends EntityShooter {
     public void restoreState(State st) {
         if (st == null) return;
         this.active = true;
-        this.hp = Math.max(1, Math.min(st.hp, maxHp));
+        this.maxHp = MAX_PLAYER_HP;
+        this.hp = Math.max(1, Math.min(st.hp, MAX_PLAYER_HP));
         this.lives = Math.max(1, st.lives);
         this.spellCards = Math.max(0, st.spellCards);
         this.score = Math.max(0L, st.score);
@@ -706,16 +804,16 @@ public class Player extends EntityShooter {
         this.invulnerableTimer = Math.max(0f, st.invulnerableTimer);
         this.shieldTimer = Math.max(0f, st.shieldTimer);
         this.slowMotionTimer = Math.max(0f, st.slowMotionTimer);
+        this.boostTimer = Math.max(0f, st.boostTimer);
         this.powerUpQueue.clear();
         if (st.powerUps != null) {
             for (String name : st.powerUps) {
                 try {
                     powerUpQueue.addLast(PowerUpAbility.valueOf(name));
                 } catch (IllegalArgumentException ignored) {
-                    // jenis power-up tidak dikenal (save versi lama) -> dilewati
                 }
             }
         }
-        setWeapon(st.weapon >= 0 && st.weapon <= 2 ? st.weapon : WEAPON_SPRAY);   // juga mengisi ulang power & sprite
+        setWeapon(st.weapon >= 0 && st.weapon <= 2 ? st.weapon : WEAPON_SPRAY);
     }
 }

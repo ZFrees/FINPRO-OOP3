@@ -12,7 +12,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Bouncer extends Enemy {
-    private static final float BULLET_SPEED = 600f;
+    private static final float BULLET_SPEED = 800f;
     private static final int BULLET_DAMAGE = 10;
     private static final int CONTACT_DAMAGE = 50;
 
@@ -24,6 +24,7 @@ public class Bouncer extends Enemy {
     }
 
     //preset pattern
+    //preset pattern
     public Bouncer(float x, float y, String name, int hp, SpriteBatch batch, Texture texture) {
         super(x, y, 36, 36, batch, texture, name, hp, 750L);
         rotationInit();
@@ -33,11 +34,14 @@ public class Bouncer extends Enemy {
         float h = Gdx.graphics.getHeight();
         float bank = (int) (Math.random() * 180) - 90;
 
-        setEntityMovementPattern(new DiveAndBankMovement(400f, 225f, 0.5f, bank, 1.0f));
+        boolean onRight = (x + 36f / 2f) > w / 2f;
+        float startAngle = onRight ? 225f : 315f;
+
+        setEntityMovementPattern(new DiveAndBankMovement(400f, startAngle, 0.5f, bank, 1.0f));
         setShootingPattern(new SpreadShot(BULLET_SPEED, 2, 180f, BULLET_DAMAGE,
             new BouncingBulletMovement(0f, w, 0f, h, 3)
                 .withWalls(true, true, true, true))
-                .withFollowRotation(true));
+            .withFollowRotation(true));
     }
 
     public void rotationInit() {

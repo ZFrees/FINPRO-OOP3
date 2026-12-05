@@ -2,10 +2,7 @@ package com.Vanguard.frontend.objects.bullets;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.patterns.bulletStrategy.BulletMovementPattern;
-import com.badlogic.gdx.Gdx;
-import com.Vanguard.frontend.objects.patterns.bulletStrategy.BulletMovementPattern;
 import com.Vanguard.frontend.objects.patterns.bulletStrategy.LinearBulletMovement;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -24,12 +21,12 @@ public class Bullet extends GameObject {
     private float angle = 90f;
     private BulletMovementPattern movementPattern = DEFAULT_MOVEMENT;
 
-    public Bullet(float x, float y, int damage, float speed, SpriteBatch batch, Texture texture, BulletType bulletType){
+    public Bullet(float x, float y, int damage, float speed, SpriteBatch batch, Texture texture, BulletType bulletType) {
         super(x, y, 8, 8, speed, batch, texture);
         this.vx = 0;
         this.vy = speed;
         this.damage = damage;
-        this.speed = speed;   // field speed milik GameObject (dibaca juga oleh pola gerak peluru)
+        this.speed = speed;
         this.batch = batch;
         this.texture = texture;
         this.bulletType = bulletType;
@@ -54,7 +51,7 @@ public class Bullet extends GameObject {
 
         this.angle = (float) Math.toDegrees(Math.atan2(vy, vx));
         this.speed = (float) Math.hypot(vx, vy);
-        this.bulletType = bulletType;   // peluru dari pool bisa berganti jenis
+        this.bulletType = bulletType;
         this.damage = damage;
         this.playerBullet = playerBullet;
         this.bounces = 0;
@@ -99,20 +96,31 @@ public class Bullet extends GameObject {
     }
 
     @Override
-    public void update(float delta){
-        super.update(delta);   // GameObject.update sudah menambah stateTime (jangan ditambah dua kali)
+    public void update(float delta) {
+        super.update(delta);
+        float prevX = this.x;
+        float prevY = this.y;
+
         if (movementPattern != null) {
             movementPattern.move(this, delta);
         } else {
             this.x += vx * delta;
             this.y += vy * delta;
         }
+
+        // Perbarui sudut rotasi mengikuti arah gerak aktual (penting untuk HomingBulletMovement / Plasma)
+        float dx = this.x - prevX;
+        float dy = this.y - prevY;
+        if (dx * dx + dy * dy > 0.0001f) {
+            this.angle = (float) Math.toDegrees(Math.atan2(dy, dx));
+        }
+
         if (this.shotHitbox != null) {
             this.shotHitbox.setPosition(this.x, this.y);
         }
     }
 
-    //getters
+    // getters
     public float getVx() { return (float) Math.cos(Math.toRadians(angle)) * speed; }
     public float getVy() { return (float) Math.sin(Math.toRadians(angle)) * speed; }
     public float getAngle() { return angle; }
@@ -121,7 +129,7 @@ public class Bullet extends GameObject {
     public Polygon getShotHitbox() { return getCoreHitbox(); }
     public boolean hasBeenGrazed() { return grazed; }
 
-    //setters
+    // setters
     public void setAngle(float angleDegrees) { this.angle = angleDegrees; }
     public void setGrazed(boolean grazed) { this.grazed = grazed; }
 
@@ -137,11 +145,11 @@ public class Bullet extends GameObject {
         TextureRegion region = this.spriteRegion;
         if (region == null) {
             if (texture == null) return;
-            region = this.spriteRegion = new TextureRegion(texture);   // cached
+            region = this.spriteRegion = new TextureRegion(texture);
         }
 
         targetBatch.draw(region,
-            x, y,                          // bottom-left, matches the hitbox
+            x, y,
             width / 2f, height / 2f,
             width, height,
             1f, 1f,
@@ -157,7 +165,7 @@ public class Bullet extends GameObject {
         this.movementPattern = (pattern != null) ? pattern : DEFAULT_MOVEMENT;
     }
 
-    //bouncy stuff
+    // bouncy stuff
     public int getBounces() { return bounces; }
     public void addBounce() { bounces++; }
 }

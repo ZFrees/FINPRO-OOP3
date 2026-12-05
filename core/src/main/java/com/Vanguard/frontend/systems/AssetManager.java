@@ -426,7 +426,13 @@ public class AssetManager implements Disposable {
         }
 
         // Plasma: key lama "plasma_purple_box" dipertahankan, memakai aset yang sama (7x46 px)
-        registerStaticTexture("plasma_purple_box", "Bullet/Player/Plasma.png");
+        Texture plasmaTex = loadTexture("Bullet/Player/Plasma.png");
+        if (plasmaTex != null && plasmaTex.getHeight() > 24) {
+            // Ambil bagian inti tengah (y=10 sampai height-10) agar sambungan antar-segmen mulus tanpa garis
+            registerRegion("plasma_purple_box", new TextureRegion(plasmaTex, 0, 10, plasmaTex.getWidth(), plasmaTex.getHeight() - 20));
+        } else {
+            registerStaticTexture("plasma_purple_box", "Bullet/Player/Plasma.png");
+        }
 
         // --- Aset tambahan branch Djito / Bunker ---
         registerStaticTexture("special_missile", "Player/missile.png");
@@ -530,7 +536,7 @@ public class AssetManager implements Disposable {
         registerAnimationFromFolder("missile3", "Missiles/Missiles3", 0.08f, Animation.PlayMode.LOOP);
         registerAnimationFromFolder("missile4", "Missiles/Missiles4", 0.08f, Animation.PlayMode.LOOP);
         registerAnimationFromFolder("missile_bomb", "Missiles/Bomb", 0.03f, Animation.PlayMode.NORMAL);
-    
+
     }
 
     @Override
