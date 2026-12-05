@@ -1,8 +1,11 @@
 package com.Vanguard.frontend.objects.specials;
 
+import com.Vanguard.frontend.objects.GameObject;
+import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
 
 import java.util.ArrayList;
@@ -22,6 +25,8 @@ public class MissileAttack implements SpecialAttack {
     private static final float ACCELERATION = 900f;   // px/s^2
     private static final float MAX_SPEED = 900f;      // px/s
     private static final float SIDE_MARGIN = 20f;
+    private static final float FALLBACK_WIDTH = 8f;   // dipakai bila aset missile.png tidak ada
+    private static final float FALLBACK_HEIGHT = 24f;
 
     public static class Missile {
         private final Rectangle bounds;
@@ -41,20 +46,22 @@ public class MissileAttack implements SpecialAttack {
         public void destroy() { active = false; }
     }
 
-    private final SpriteBatch batch;
-    private final Texture texture;
+    private final TextureRegion region;
     private final int damage;
     private final List<Missile> missiles = new ArrayList<>(MISSILE_COUNT);
+    private final Rectangle enemyBounds = new Rectangle();
+    private final float screenHeight;
     private float timer = 0f;
 
-    public MissileAttack(int damage, SpriteBatch batch, Texture texture) {
+    public MissileAttack(int damage, TextureRegion region) {
         this.damage = damage;
-        this.batch = batch;
-        this.texture = texture;
+        this.region = region;
 
-        float w = texture.getWidth();
-        float h = texture.getHeight();
-        float usable = Gdx.graphics.getWidth() - 2 * SIDE_MARGIN - w;
+        float w = (region != null) ? region.getRegionWidth() : FALLBACK_WIDTH;
+        float h = (region != null) ? region.getRegionHeight() : FALLBACK_HEIGHT;
+        float screenW = (Gdx.graphics != null) ? Gdx.graphics.getWidth() : 640f;
+        this.screenHeight = (Gdx.graphics != null) ? Gdx.graphics.getHeight() : 480f;
+        float usable = Math.max(1f, screenW - 2 * SIDE_MARGIN - w);
 
         Random random = new Random();
         for (int i = 0; i < MISSILE_COUNT; i++) {
@@ -67,7 +74,6 @@ public class MissileAttack implements SpecialAttack {
     @Override
     public void update(float delta) {
         timer += delta;
-        float screenH = Gdx.graphics.getHeight();
 
         for (Missile m : missiles) {
             if (!m.active) continue;
@@ -79,14 +85,35 @@ public class MissileAttack implements SpecialAttack {
 
             m.speed = Math.min(MAX_SPEED, m.speed + ACCELERATION * delta);
             m.bounds.y += m.speed * delta;
-            if (m.bounds.y > screenH) m.active = false;   // left the top of the screen
+            if (m.bounds.y > screenHeight) m.active = false;   // left the top of the screen
         }
     }
 
     @Override
-    public void render() {
+    public void render(SpriteBatch batch) {
+        if (batch == null || region == null) return;
         for (Missile m : missiles) {
-            if (m.isFlying()) batch.draw(texture, m.bounds.x, m.bounds.y);
+            if (m.isFlying()) batch.draw(region, m.bounds.x, m.bounds.y);
+        }
+    }
+
+    @Override
+    public void checkHits(List<GameObject> entities, Player owner) {
+        if (entities == null) return;
+        for (Missile m : missiles) {
+            if (!m.isFlying()) continue;
+            for (GameObject entity : entities) {
+                if (!(entity instanceof Enemy enemy) || enemy.isDestroyed() || enemy.isSummoning()) continue;
+                enemyBounds.set(enemy.getX(), enemy.getY(), enemy.getWidth(), enemy.getHeight());
+                if (m.getBounds().overlaps(enemyBounds)) {
+                    // misil menembus ItemBox dsb. yang tidak bisa dirusak, tapi tetap hancur saat kena
+                    if (enemy.isDamageable() && enemy.takeDamage(damage) && owner != null) {
+                        owner.addScore(enemy.getScoreValue());
+                    }
+                    m.destroy();
+                    break;
+                }
+            }
         }
     }
 

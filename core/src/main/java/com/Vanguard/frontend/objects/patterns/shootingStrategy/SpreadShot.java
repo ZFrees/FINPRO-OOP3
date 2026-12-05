@@ -114,7 +114,7 @@ public class SpreadShot implements ShootingPattern {
                 } else {
                     bullet = (spriteKey != null)
                         ? bulletManager.spawnEnemyBullet(spawnX, originY, vx, vy, bulletDamage, null, spriteKey)
-                        : bulletManager.spawnEnemyBullet(spawnX, originY, vx, vy, bulletDamage, null);
+                        : bulletManager.spawnEnemyBullet(spawnX, originY, vx, vy, bulletDamage, (BulletType) null);
                 }
 
                 if (bullet != null) {

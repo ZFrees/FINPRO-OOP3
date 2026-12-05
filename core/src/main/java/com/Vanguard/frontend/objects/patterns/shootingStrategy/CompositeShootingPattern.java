@@ -4,6 +4,7 @@ import com.Vanguard.frontend.objects.patterns.ShootingPattern;
 import com.Vanguard.frontend.systems.BulletManager;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class CompositeShootingPattern implements ShootingPattern {
@@ -20,6 +21,22 @@ public class CompositeShootingPattern implements ShootingPattern {
         this.parallel = parallel;
     }
 
+    // ---- gaya Jaysen: konstruktor publik, selalu parallel ----
+    public CompositeShootingPattern(ShootingPattern... patterns) {
+        this(true);
+        if (patterns != null) {
+            for (ShootingPattern p : patterns) addPattern(p);
+        }
+    }
+
+    public CompositeShootingPattern(List<ShootingPattern> patterns) {
+        this(true);
+        if (patterns != null) {
+            for (ShootingPattern p : patterns) addPattern(p);
+        }
+    }
+
+    // ---- gaya Djito: factory ----
     public static CompositeShootingPattern cycle()    { return new CompositeShootingPattern(false); }
     public static CompositeShootingPattern parallel() { return new CompositeShootingPattern(true); }
 
@@ -27,6 +44,7 @@ public class CompositeShootingPattern implements ShootingPattern {
         if (pattern != null) {
             patterns.add(pattern);
             shotsPerPattern.add(Math.max(1, shots));
+            every.add(1);   // keep the three lists the same length
         }
         return this;
     }
@@ -45,9 +63,33 @@ public class CompositeShootingPattern implements ShootingPattern {
         return this;
     }
 
+    // ---- gaya Jaysen: addPattern / removePattern / getPatterns ----
+    public CompositeShootingPattern addPattern(ShootingPattern pattern) {
+        return add(pattern);
+    }
+
+    public void removePattern(ShootingPattern pattern) {
+        int i = patterns.indexOf(pattern);
+        if (i >= 0) {
+            patterns.remove(i);
+            shotsPerPattern.remove(i);
+            every.remove(i);
+            if (index >= patterns.size()) index = 0;
+        }
+    }
+
+    public List<ShootingPattern> getPatterns() {
+        return Collections.unmodifiableList(patterns);
+    }
+
+    @Override
+    public void setShooterRotation(float rotationDegrees) {
+        for (ShootingPattern p : patterns) p.setShooterRotation(rotationDegrees);
+    }
+
     @Override
     public void execute(float originX, float originY, BulletManager bulletManager, boolean isPlayer) {
-        if (patterns.isEmpty()) return;
+        if (patterns.isEmpty() || bulletManager == null) return;
 
         if (parallel) {
             for (int i = 0; i < patterns.size(); i++) {

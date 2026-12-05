@@ -52,8 +52,8 @@ public class Enemy extends EntityShooter {
     protected int shotsFired = 0;
 
     //track
-    protected float w = Gdx.graphics.getWidth();
-    protected float h = Gdx.graphics.getHeight();
+    protected float w = (Gdx.graphics != null) ? Gdx.graphics.getWidth() : 640f;
+    protected float h = (Gdx.graphics != null) ? Gdx.graphics.getHeight() : 480f;
 
     //for burst attacks, default is off
     protected int burstSize = 0;
@@ -69,6 +69,15 @@ public class Enemy extends EntityShooter {
 //        this.scoreValue = scoreValue;
 //        this.collisionCooldown = collisionCooldown;
 //    }
+
+    //konstruktor ringkas (dipakai LevelWaveManager / ObjectFactory)
+    public Enemy(float x, float y, String name, int hp) {
+        this(x, y, 32f, 32f, null, null, name, hp, 100L);
+    }
+
+    public Enemy(float x, float y, String name, int hp, long scoreValue) {
+        this(x, y, 32f, 32f, null, null, name, hp, scoreValue);
+    }
 
     //custom patterns
     public Enemy(float x, float y, float width, float height, SpriteBatch batch, Texture texture, String name, int hp, long scoreValue, ShootingPattern shootingPattern, EntityMovementPattern movementPattern) {
@@ -177,6 +186,7 @@ public class Enemy extends EntityShooter {
     }
 
     public int getDamage() { return this.power; }
+    public void setPower(int power) { this.power = power; }
 
     public int getShotsFired() { return shotsFired; }
     public float getShootTimer() { return shootTimer; }
@@ -215,21 +225,21 @@ public class Enemy extends EntityShooter {
     }
 
     @Override
-    public void render() {
-        if (summon != null) summon.renderBack(batch);
-        super.render();
-        if (summon != null) summon.renderFront(batch);
+    public void render(SpriteBatch target) {
+        if (target == null) return;
+        if (summon != null) summon.renderBack(target);
 
         ShaderProgram shader = (hitFlash > 0f) ? HitFlashShader.get() : null;
         if (shader == null) {
-            super.render();
-            return;
+            super.render(target);
+        } else {
+            target.setShader(shader);
+            shader.setUniformf("u_flash", (hitFlash / FLASH_DURATION) * FLASH_STRENGTH);
+            super.render(target);
+            target.setShader(null);
         }
 
-        batch.setShader(shader);
-        shader.setUniformf("u_flash", (hitFlash / FLASH_DURATION) * FLASH_STRENGTH);
-        super.render();
-        batch.setShader(null);
+        if (summon != null) summon.renderFront(target);
     }
 
     /**
@@ -294,5 +304,40 @@ public class Enemy extends EntityShooter {
     public void setShotHitboxSize(float width, float height) {
         this.shotHitboxWidth = width;
         this.shotHitboxHeight = height;
+    }
+
+    /** Hitbox yang diperiksa terhadap peluru (milik Jaysen). */
+    public Polygon getShotHitbox() {
+        if (this.shotHitbox != null) {
+            this.shotHitbox.setPosition(this.x, this.y);
+            return this.shotHitbox;
+        }
+        float halfW = (shotHitboxWidth > 0f ? shotHitboxWidth : width) / 2f;
+        float halfH = (shotHitboxHeight > 0f ? shotHitboxHeight : height) / 2f;
+        float[] vertices = new float[] {
+            -halfW, -halfH,
+            halfW, -halfH,
+            halfW, halfH,
+            -halfW, halfH
+        };
+        Polygon hitbox = new Polygon(vertices);
+        hitbox.setPosition(this.x + width / 2f, this.y + height / 2f);
+        return hitbox;
+    }
+
+    /** Kompatibilitas dengan kode Jaysen: mengatur jeda antar tembakan (detik). */
+    public void setShootCooldown(float shootCooldown) {
+        this.shootInterval = Math.max(0.05f, shootCooldown);
+    }
+
+    // ---- Save / Load ----
+    public int getBurstCount() { return burstCount; }
+
+    /** Memulihkan kondisi tembakan & HP musuh dari save (tanpa animasi summon). */
+    public void restoreCombatState(int hp, float shootTimer, int shotsFired, int burstCount) {
+        this.hp = Math.max(1, Math.min(hp, maxHp));
+        this.shootTimer = Math.max(0f, shootTimer);
+        this.shotsFired = Math.max(0, Math.min(shotsFired, maxShots));
+        this.burstCount = Math.max(0, burstCount);
     }
 }

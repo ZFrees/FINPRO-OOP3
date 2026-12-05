@@ -2,27 +2,30 @@ package com.Vanguard.frontend.systems;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
-import com.Vanguard.frontend.objects.bullets.Bullet;
-import com.Vanguard.frontend.objects.bullets.BulletType;
+import com.Vanguard.frontend.objects.bosses.Overlord;
+import com.Vanguard.frontend.objects.effects.SummonAnimation;
+import com.Vanguard.frontend.objects.effects.BulletBurst;
+import com.Vanguard.frontend.objects.effects.SummonTextures;
 import com.Vanguard.frontend.objects.enemies.Betty;
 import com.Vanguard.frontend.objects.enemies.Bouncer;
 import com.Vanguard.frontend.objects.enemies.Fighter;
-import com.Vanguard.frontend.objects.bosses.Overlord;
-import com.Vanguard.frontend.objects.enemies.Homer;
+import com.Vanguard.frontend.objects.specials.SpecialWeapon;
+import java.util.List;
+import com.Vanguard.frontend.objects.bullets.Bullet;
+import com.Vanguard.frontend.objects.bullets.BulletType;
+import com.Vanguard.frontend.objects.enemies.Enemy;
+import com.Vanguard.frontend.objects.enemies.ItemBox;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
-import com.Vanguard.frontend.objects.Collidable;
-import com.Vanguard.frontend.objects.specials.SpecialWeapon;
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
-import java.util.List;
-
 public class ObjectFactory {
     private static Player currentPlayer;
+    private static SummonTextures summonTextures;   // satu instance dipakai semua animasi summon
+
     public static Player spawnPlayer(int hp, int power, float speed, SpriteBatch batch, Texture texture,
                                      Texture bulletTexture, List<SpecialWeapon> specialWeapons) {
         Player player = new Player(hp, power, speed, batch, texture, bulletTexture, specialWeapons);
@@ -30,57 +33,210 @@ public class ObjectFactory {
         return player;
     }
 
-    //Speed only
-    public static Bullet spawnEnemyBullet(float x, float y, int power, float speed, SpriteBatch batch, Texture texture, BulletType bulletType){
-        String key = switch (bulletType) {
-            case VULCAN -> "bullet_spray.png";
-
-            //TBA (To be added)
-            case LASER -> null;
-            case PLASMA -> null;
-            case MISSILES -> null;
-            case BOMBS -> null;
-            case BRATHA -> null;
-            case TOPHER -> null;
-        };
+    public static Bullet spawnEnemyBullet(float x, float y, int power, float speed, SpriteBatch batch, Texture texture, BulletType bulletType) {
+        BulletType resolvedType = (bulletType != null) ? bulletType : BulletType.BRATHA;
+        String key = resolveBulletSpriteKey(resolvedType, false);
         Texture sprite = AssetManager.getInstance().loadTexture(key);
-        Bullet bullet = new Bullet(x, y, power, speed, batch, texture, bulletType.BRATHA);
-        bullet.setSprite(sprite);
+        Bullet bullet = new Bullet(x, y, power, speed, batch, (texture != null) ? texture : sprite, resolvedType);
+        if (sprite != null) {
+            bullet.setSprite(sprite);
+        }
         return bullet;
     }
 
-    public static Fighter createFighter(float x, float y, String name, int hp, SpriteBatch batch, Texture texture) {
-        Fighter fighter = new Fighter(x, y, name, hp, batch, texture, currentPlayer);
-        return fighter;
+    public static Bullet spawnPlayerBullet(float x, float y, int power, float speed, SpriteBatch batch, Texture texture, BulletType bulletType) {
+        BulletType resolvedType = (bulletType != null) ? bulletType : BulletType.VULCAN;
+        return new Bullet(x, y, power, speed, batch, texture, resolvedType);
     }
 
-    public static Betty createBetty(float x, float y, String name, int hp, SpriteBatch batch, Texture texture) {
-        Betty betty = new Betty(x, y, name, hp, batch, texture, currentPlayer);
-        return betty;
-    }
-
-    public static Bouncer createBouncer(float x, float y, String name, int hp, SpriteBatch batch, Texture texture) {
-        Bouncer bouncer = new Bouncer(x, y, name, hp, batch, texture);
-        return bouncer;
-    }
-
-    public static Homer createHomer(float x, float y, String name, int hp, SpriteBatch batch, Texture texture) {
-        Homer homer = new Homer(x, y, name, hp, batch, texture, currentPlayer);
-        return homer;
-    }
-
-    public static Overlord createOverlord(float x, float y, SpriteBatch batch, Texture texture,
-                                          GameObject target, float sw, float sh) {
-        return new Overlord(x, y, batch, texture, target, sw, sh);
-    }
-
-    public static Bullet spawnPlayerBullet(float x, float y, int power, float speed, SpriteBatch batch, Texture texture, BulletType bulletType){
-        Bullet bullet = new Bullet(x, y, power, speed, batch, texture, bulletType.VULCAN);
-        return bullet;
-    }
-
-    public static Item spawnItem(float x, float y, float speed, SpriteBatch batch, Texture texture, ItemType itemType){
-        Item item = new Item(x, y, speed, batch, texture, itemType.SHOTPATT);
+    public static Item spawnItem(float x, float y, float speed, SpriteBatch batch, Texture texture, ItemType itemType) {
+        Item item = new Item(x, y, speed, batch, texture, itemType);
+        if (currentPlayer != null) {
+            item.attachPlayerMagnet(currentPlayer);
+        }
         return item;
+    }
+
+    public static Player createPlayer(float x, float y, String name, int hp, int power, int spellCards) {
+        return createPlayer(x, y, name, hp, power, spellCards, "player_vulcan");
+    }
+
+    public static Player createPlayer(float x, float y, String name, int hp, int power, int spellCards, String spriteKey) {
+        Player player = new Player(x, y, name, hp, power, spellCards);
+        String key = (spriteKey != null && !spriteKey.isBlank()) ? spriteKey : "player_vulcan";
+        AssetManager assets = AssetManager.getInstance();
+
+        Animation<TextureRegion> anim = assets.getAnimation(key);
+        if (anim != null) {
+            player.setAnimation(anim);
+            TextureRegion firstFrame = anim.getKeyFrame(0f);
+            if (firstFrame != null) {
+                player.setWidth(firstFrame.getRegionWidth());
+                player.setHeight(firstFrame.getRegionHeight());
+            }
+        } else {
+            TextureRegion region = assets.getTextureRegion(key);
+            if (region != null) {
+                player.setSprite(region);
+                player.setWidth(region.getRegionWidth());
+                player.setHeight(region.getRegionHeight());
+            }
+        }
+        currentPlayer = player;
+        return player;
+    }
+
+    public static Enemy createEnemy(float x, float y, String name, int hp) {
+        return createEnemy(x, y, name, hp, 100L, "air_force_1");
+    }
+
+    public static Enemy createEnemy(float x, float y, String name, int hp, String assetKey) {
+        return createEnemy(x, y, name, hp, 100L, assetKey);
+    }
+
+    public static Enemy createEnemy(float x, float y, String name, int hp, long scoreValue, String assetKey) {
+        Enemy enemy = new Enemy(x, y, name, hp, scoreValue);
+        String key = (assetKey != null && !assetKey.isBlank()) ? assetKey : "air_force_1";
+        AssetManager assets = AssetManager.getInstance();
+
+        Animation<TextureRegion> anim = assets.getAnimation(key);
+        if (anim != null) {
+            enemy.setAnimation(anim);
+            TextureRegion firstFrame = anim.getKeyFrame(0f);
+            if (firstFrame != null) {
+                enemy.setWidth(firstFrame.getRegionWidth());
+                enemy.setHeight(firstFrame.getRegionHeight());
+            }
+        } else {
+            TextureRegion region = assets.getTextureRegion(key);
+            if (region == null) {
+                region = assets.getTextureRegion("air_force_1");
+            }
+            if (region != null) {
+                enemy.setSprite(region);
+                enemy.setWidth(region.getRegionWidth());
+                enemy.setHeight(region.getRegionHeight());
+            }
+        }
+        return enemy;
+    }
+
+    // ---- Musuh & boss branch Djito (sprite diambil dari AssetManager, target = player saat ini) ----
+
+    /** Texture summon dibuat lazy (butuh konteks GL) dan dipakai bersama. */
+    public static SummonTextures getSummonTextures() {
+        if (summonTextures == null) summonTextures = new SummonTextures();
+        return summonTextures;
+    }
+
+    public static SummonAnimation createSummonAnimation() {
+        return new SummonAnimation(getSummonTextures());
+    }
+
+    public static Fighter createFighter(float x, float y, String name, int hp) {
+        Texture tex = AssetManager.getInstance().getTexture("Fighter.png");
+        return new Fighter(x, y, name, hp, null, tex, currentPlayer);
+    }
+
+    public static Betty createBetty(float x, float y, String name, int hp) {
+        Texture tex = AssetManager.getInstance().getTexture("Betty.png");
+        return new Betty(x, y, name, hp, null, tex, currentPlayer);
+    }
+
+    public static Bouncer createBouncer(float x, float y, String name, int hp) {
+        Texture tex = AssetManager.getInstance().getTexture("Bouncer.png");
+        return new Bouncer(x, y, name, hp, null, tex);
+    }
+
+    public static Overlord createOverlord(float x, float y, GameObject target, float screenW, float screenH) {
+        Texture tex = AssetManager.getInstance().getTexture("Overlord.png");
+        return new Overlord(x, y, null, tex, target, screenW, screenH);
+    }
+
+    public static ItemBox createItemBox(float x, float y, boolean isMissileBoxM) {
+        return new ItemBox(x, y, isMissileBoxM);
+    }
+
+    public static Item createItem(float x, float y, ItemType itemType) {
+        Item item = new Item(x, y, itemType);
+        if (currentPlayer != null) {
+            item.attachPlayerMagnet(currentPlayer);
+        }
+        return item;
+    }
+
+    public static Bullet createEnemyBullet(float x, float y, int damage, String spriteKey) {
+        return createEnemyBullet(x, y, damage, BulletType.BRATHA, spriteKey);
+    }
+
+    public static Bullet createEnemyBullet(float x, float y, int damage) {
+        return createEnemyBullet(x, y, damage, BulletType.BRATHA, "missile_bullet");
+    }
+
+    public static Bullet createEnemyBullet(float x, float y, int damage, BulletType bulletType, String spriteKey) {
+        BulletType resolvedType = (bulletType != null) ? bulletType : BulletType.BRATHA;
+        String key = (spriteKey != null && !spriteKey.isBlank()) ? spriteKey : resolveBulletSpriteKey(resolvedType, false);
+        TextureRegion sprite = resolveRegionOrTexture(key);
+        Bullet bullet = new Bullet(x, y, 0f, resolvedType, damage);
+        if (sprite != null) {
+            bullet.setSprite(sprite);
+        }
+        return bullet;
+    }
+
+    public static Bullet createPlayerBullet(float x, float y, int damage, String spriteKey) {
+        return createPlayerBullet(x, y, damage, BulletType.VULCAN, spriteKey);
+    }
+
+    public static Bullet createPlayerBullet(float x, float y, int damage) {
+        return createPlayerBullet(x, y, damage, BulletType.VULCAN, "bullet_vulcan");
+    }
+
+    public static Bullet createPlayerBullet(float x, float y, int damage, BulletType bulletType, String spriteKey) {
+        BulletType resolvedType = (bulletType != null) ? bulletType : BulletType.VULCAN;
+        String key = (spriteKey != null && !spriteKey.isBlank()) ? spriteKey : resolveBulletSpriteKey(resolvedType, true);
+        TextureRegion sprite = resolveRegionOrTexture(key);
+        Bullet bullet = new Bullet(x, y, resolvedType, damage);
+        if (sprite != null) {
+            bullet.setSprite(sprite);
+        }
+        return bullet;
+    }
+
+    private static TextureRegion resolveRegionOrTexture(String key) {
+        AssetManager assets = AssetManager.getInstance();
+        TextureRegion region = assets.getTextureRegion(key);
+        if (region == null && key != null && key.toLowerCase().endsWith(".png")) {
+            Texture tex = assets.loadTexture(key);
+            if (tex != null) {
+                region = new TextureRegion(tex);
+            }
+        }
+        return region;
+    }
+
+    private static String resolveBulletSpriteKey(BulletType bulletType, boolean isPlayer) {
+        return switch (bulletType) {
+            case VULCAN -> "bullet_vulcan";
+            case LASER -> "bullet_laser";
+            case PLASMA -> "item_bullet_plasma";
+            case MISSILES -> "missile_bullet";
+            case BOMBS -> "special_dih";
+            case BRATHA, TOPHER -> isPlayer ? "bullet_vulcan" : "missile_bullet";
+        };
+    }
+
+    public static Player getCurrentPlayer() {
+        return currentPlayer;
+    }
+
+    public static void dispose() {
+        currentPlayer = null;
+        if (summonTextures != null) {
+            summonTextures.dispose();
+            summonTextures = null;
+        }
+        BulletBurst.dispose();
+        HitFlashShader.dispose();
     }
 }

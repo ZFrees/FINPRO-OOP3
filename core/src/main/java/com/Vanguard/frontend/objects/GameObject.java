@@ -20,13 +20,15 @@ public class GameObject implements Collidable{
     protected boolean active = true;
     protected SpriteBatch batch;
     protected Texture texture;
+    protected TextureRegion spriteRegion;
 
-    protected Polygon coreHitbox;
-    protected Polygon shotHitbox;   // what bullets check against
+    protected Polygon shotHitbox;
+    private Texture sprite;
 
+    // Efek visual (dipakai animasi summon, rotasi musuh, dll.)
     protected float rotation = 0f;
-    protected float alpha = 1f;   // 1 = opaque; used by effects such as the summon animation
-    protected float scale = 1f;   // 1 = normal size, scaled around the sprite centre
+    protected float alpha = 1f;   // 1 = opaque
+    protected float scale = 1f;   // 1 = ukuran normal, diskalakan di sekitar titik tengah sprite
 
     public GameObject(float x, float y, float width, float height, float speed, SpriteBatch batch, Texture texture){
         this.x = x;
@@ -36,24 +38,30 @@ public class GameObject implements Collidable{
         this.speed = speed;
         this.batch = batch;
         this.texture = texture;
+        if (texture != null) {
+            this.spriteRegion = new TextureRegion(texture);
+        }
 
-        initHitboxes();
-    }
+        //default shot hitbox in the form of triangle, following width nheight
+        float centerX = width / 2f;
+        float centerY = height / 2f;
 
-    protected void initHitboxes() {
-        float cw = width / 2f, ch = height / 2f;
-        this.coreHitbox = new Polygon(new float[] { 0f, 0f, cw, 0f, cw, ch, 0f, ch });
+        float[] vertices = {
+            centerX, centerY + height / 4,
+            centerX - width / 4, centerY - height / 4,
+            centerX + width / 4, centerY - height / 4
+        };
 
-        this.shotHitbox = new Polygon(new float[] {
-            width / 2f,      height * 3f / 4f,
-            width / 4f,      height / 4f,
-            width * 3f / 4f, height / 4f
-        });
+        this.shotHitbox = new Polygon(vertices);
         this.shotHitbox.setOrigin(width / 2f, height / 2f);
+        this.shotHitbox.setPosition(x, y);
     }
 
     public void update(float delta){
         this.stateTime += delta;
+        if (this.shotHitbox != null) {
+            this.shotHitbox.setPosition(this.x, this.y);
+        }
     }
 
     public boolean isOffScreen(float screenWidth, float screenHeight) {
@@ -61,37 +69,48 @@ public class GameObject implements Collidable{
     }
 
     public void render() {
-        if (!active || batch == null) return;
+        render(this.batch);
+    }
+
+    public void render(SpriteBatch batch) {
+        if (batch == null || !active) return;
+
+        TextureRegion region = null;
+        if (animation != null) {
+            region = animation.getKeyFrame(stateTime, true);
+        } else if (spriteRegion != null) {
+            region = spriteRegion;
+        } else if (texture != null) {
+            region = new TextureRegion(texture);
+        }
+        if (region == null) return;
 
         float prevColor = batch.getPackedColor();
         if (alpha < 1f) batch.setColor(1f, 1f, 1f, alpha);
 
-        if (animation != null) {
-            TextureRegion frame = animation.getKeyFrame(stateTime);
-            batch.draw(frame, x, y, width / 2f, height / 2f, width, height, scale, scale, rotation);
-        } else if (texture != null) {
-            batch.draw(texture, x, y, width / 2f, height / 2f, width, height,
-                scale, scale, rotation,
-                0, 0, texture.getWidth(), texture.getHeight(), false, false);
+        boolean plain = rotation == 0f && scale == 1f;
+        if (plain && animation == null && spriteRegion == null) {
+            batch.draw(texture, this.x, this.y);   // perilaku lama Jaysen: Texture tanpa region digambar apa adanya
+        } else if (plain) {
+            batch.draw(region, this.x, this.y, this.width, this.height);
+        } else {
+            batch.draw(region, this.x, this.y, width / 2f, height / 2f, width, height, scale, scale, rotation);
         }
 
         batch.setPackedColor(prevColor);
     }
 
     public boolean isDestroyed() {
-        return !active;
+        if(!this.active){
+            return true;
+        }
+        return false;
     }
 
     //overrides
     @Override
     public Polygon getCoreHitbox() {
-        coreHitbox.setPosition(x + width / 4f, y + height / 4f);
-        return coreHitbox;
-    }
-
-    public Polygon getShotHitbox() {
-        shotHitbox.setPosition(x, y);
-        return shotHitbox;
+        return this.shotHitbox;
     }
 
     @Override
@@ -131,10 +150,6 @@ public class GameObject implements Collidable{
         return stateTime;
     }
 
-    public float getRotation() { return rotation; }
-    public float getAlpha() { return alpha; }
-    public float getScale() { return scale; }
-
     public boolean isActive(){
         return active;
     }
@@ -153,15 +168,35 @@ public class GameObject implements Collidable{
 
     public void setX(float x){
         this.x = x;
+        if (this.shotHitbox != null) {
+            this.shotHitbox.setPosition(this.x, this.y);
+        }
     }
 
-    public void setY(float y){ this.y = y; }
+    public void setY(float y){
+        this.y = y;
+        if (this.shotHitbox != null) {
+            this.shotHitbox.setPosition(this.x, this.y);
+        }
+    }
 
-    public void setRotation(float rotation) { this.rotation = rotation; }
-    public void setAlpha(float alpha) { this.alpha = Math.max(0f, Math.min(1f, alpha)); }
-    public void setScale(float scale) { if (scale > 0f) this.scale = scale; }
+    public void setSprite(Texture sprite) {
+        this.sprite = sprite;
+        this.texture = sprite;
+        this.spriteRegion = (sprite != null) ? new TextureRegion(sprite) : null;
+    }
 
-    public void setSprite(Texture sprite) {this.texture = sprite;}
+    public void setSprite(TextureRegion spriteRegion) {
+        this.spriteRegion = spriteRegion;
+        if (spriteRegion != null) {
+            if (this.width <= 0) this.width = spriteRegion.getRegionWidth();
+            if (this.height <= 0) this.height = spriteRegion.getRegionHeight();
+        }
+    }
+
+    public TextureRegion getSpriteRegion() {
+        return spriteRegion;
+    }
 
     public void setAnimation(Animation<TextureRegion> animation) {
         if(this.animation != animation){
@@ -169,6 +204,14 @@ public class GameObject implements Collidable{
             this.stateTime = 0f;
         }
     }
+
+    public float getRotation() { return rotation; }
+    public float getAlpha() { return alpha; }
+    public float getScale() { return scale; }
+
+    public void setRotation(float rotation) { this.rotation = rotation; }
+    public void setAlpha(float alpha) { this.alpha = Math.max(0f, Math.min(1f, alpha)); }
+    public void setScale(float scale) { if (scale > 0f) this.scale = scale; }
 
     public void setActive(boolean active) { this.active = active; }
 

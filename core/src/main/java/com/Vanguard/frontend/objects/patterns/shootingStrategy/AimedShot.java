@@ -2,6 +2,7 @@ package com.Vanguard.frontend.objects.patterns.shootingStrategy;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.bullets.Bullet;
+import com.Vanguard.frontend.objects.bullets.BulletType;
 import com.Vanguard.frontend.objects.patterns.ShootingPattern;
 import com.Vanguard.frontend.systems.BulletManager;
 import com.badlogic.gdx.math.MathUtils;
@@ -53,7 +54,7 @@ public class AimedShot implements ShootingPattern {
         } else {
             bullet = (spriteKey != null)
                 ? bulletManager.spawnEnemyBullet(originX, originY, vx, vy, damage, null, spriteKey)
-                : bulletManager.spawnEnemyBullet(originX, originY, vx, vy, damage, null);
+                : bulletManager.spawnEnemyBullet(originX, originY, vx, vy, damage, (BulletType) null);
         }
 
         if (bullet != null) {

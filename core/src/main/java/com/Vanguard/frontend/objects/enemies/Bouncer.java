@@ -14,29 +14,28 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 public class Bouncer extends Enemy {
     private static final float BULLET_SPEED = 600f;
     private static final int BULLET_DAMAGE = 10;
-    private int power = 50;
+    private static final int CONTACT_DAMAGE = 50;
 
     //custom pattern
     public Bouncer(String name, int hp, SpriteBatch batch, Texture texture, GameObject target, ShootingPattern shootingPattern, EntityMovementPattern movementPattern) {
         super(150, 380, 36, 36, batch, texture, name, hp, 750L);
         rotationInit();
-        setPower(power);
+        setPower(CONTACT_DAMAGE);
     }
 
     //preset pattern
     public Bouncer(float x, float y, String name, int hp, SpriteBatch batch, Texture texture) {
         super(x, y, 36, 36, batch, texture, name, hp, 750L);
         rotationInit();
-        setPower(50);
+        setPower(CONTACT_DAMAGE);
 
         float w = Gdx.graphics.getWidth();
         float h = Gdx.graphics.getHeight();
         float bank = (int) (Math.random() * 180) - 90;
-        float initAngle = x > w/2 ? 225f : 315f;
 
-        setEntityMovementPattern(new DiveAndBankMovement(400f, initAngle, 0.5f, bank, 1.0f));
+        setEntityMovementPattern(new DiveAndBankMovement(400f, 225f, 0.5f, bank, 1.0f));
         setShootingPattern(new SpreadShot(BULLET_SPEED, 2, 180f, BULLET_DAMAGE,
-            new BouncingBulletMovement(0f, w, 0f, h, 2)
+            new BouncingBulletMovement(0f, w, 0f, h, 3)
                 .withWalls(true, true, true, true))
                 .withFollowRotation(true));
     }
@@ -45,8 +44,5 @@ public class Bouncer extends Enemy {
         setRotateToHeading(true, 270f);
     }
 
-    public void setPower(int power) {
-        this.power = power;
-    }
 
 }
