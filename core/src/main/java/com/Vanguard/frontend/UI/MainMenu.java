@@ -28,7 +28,7 @@ public class MainMenu {
     private final SpriteBatch batch = new SpriteBatch();
     private final OrthographicCamera camera = UiSpace.createCamera();
     private final BitmapFont font = new BitmapFont();
-    private final Texture background = new Texture(Gdx.files.internal("UI/Menu_Utama.jpg"));
+    private final Texture background = new Texture(Gdx.files.internal("UI/Menu_Utama.png"));
     private final Texture pixel = UiSpace.createPixel();
 
     private final StringBuilder playerName = new StringBuilder();

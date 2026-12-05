@@ -41,8 +41,23 @@ public class Player extends EntityShooter {
         WINGMAN_SUPPORT
     }
 
+    private static final class AfterimageNode {
+        final float x;
+        final float y;
+
+        AfterimageNode(float x, float y) {
+            this.x = x;
+            this.y = y;
+        }
+    }
+
     public static final int MAX_PLAYER_HP = 5;
     public static final float BOOST_DURATION = 3.5f;
+
+    // Konfigurasi Afterimage Trail saat Slow Motion aktif (3 bayangan: jauh -> sedang -> dekat)
+    private static final int MAX_AFTERIMAGES = 3;
+    private static final float AFTERIMAGE_SAMPLE_INTERVAL = 0.035f;
+    private static final float[] AFTERIMAGE_ALPHAS = { 0.14f, 0.28f, 0.46f };
 
     private String name = "Vanguard";
     private int hp;
@@ -60,12 +75,11 @@ public class Player extends EntityShooter {
     private float lastBullet;
     private float lastPlasmaSound = 0.15f;
     private float lastMissile = 0.45f;
-    private float lastSpecial = 10f;   // siap dipakai sejak awal (cooldown terpanjang = 5 dtk)
+    private float lastSpecial = 10f;
 
     private SpriteBatch batch;
     private Texture texture;
     private Texture bulletTexture;
-    // Special weapon (Bomb, Missile, ...) disuntikkan dari luar; ganti dengan switchSpecial()
     private final List<SpecialWeapon> specialWeapons = new ArrayList<>();
     private int specialIndex = 0;
     private final List<GameObserver> observers = new ArrayList<>();
@@ -100,26 +114,27 @@ public class Player extends EntityShooter {
     public static final int MAX_POWERUP_STACK = 3;
     private final Deque<PowerUpAbility> powerUpQueue = new ArrayDeque<>();
     private float shieldTimer = 0f;
-    private float shieldAnimTime = 0f;   // waktu animasi sprite Shield (start -> loop -> break)
+    private float shieldAnimTime = 0f;
     private float slowMotionTimer = 0f;
     private float boostTimer = 0f;
+
+    // Buffer posisi untuk 3 bayangan Slow Motion (oldest di depan, newest di belakang)
+    private final Deque<AfterimageNode> slowMoTrail = new ArrayDeque<>(MAX_AFTERIMAGES);
+    private float afterimageSampleTimer = 0f;
 
     private final ShootingPattern[][] patterns = buildPatterns();
 
     private static ShootingPattern[][] buildPatterns() {
         ShootingPattern[][] result = new ShootingPattern[3][MAX_LEVEL];
         for (int level = 1; level <= MAX_LEVEL; level++) {
-            // 0: Vulcan (Spray)
             float spread = MAX_SPREAD_DEG * (level - 1) / (MAX_LEVEL - 1);
             result[WEAPON_SPRAY][level - 1] =
                 new SpreadShot(BULLET_SPEED, 2 * level - 1, spread, BULLET_DAMAGE, 0f, null, null, "bullet_vulcan");
 
-            // 1: Laser (Straight)
             result[WEAPON_STRAIGHT][level - 1] =
                 new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE,
                     STRAIGHT_SPACING, null, null, STRAIGHT_SPRITE);
 
-            // 2: Plasma (Level 1..10 meningkatkan damage & jumlah jalur)
             int plasmaDamage = BULLET_DAMAGE + (level - 1) * 2;
             result[WEAPON_PLASMA][level - 1] =
                 new FrontShot(660f + (level - 1) * 15f, plasmaDamage, PLASMA_SPRITE);
@@ -222,9 +237,30 @@ public class Player extends EntityShooter {
         }
         if (slowMotionTimer > 0f) {
             slowMotionTimer = Math.max(0f, slowMotionTimer - delta);
+            updateSlowMoAfterimages(delta);
+        } else if (!slowMoTrail.isEmpty()) {
+            slowMoTrail.clear();
+            afterimageSampleTimer = 0f;
         }
         if (boostTimer > 0f) {
             boostTimer = Math.max(0f, boostTimer - delta);
+        }
+    }
+
+    private void updateSlowMoAfterimages(float delta) {
+        if (slowMoTrail.isEmpty()) {
+            slowMoTrail.addLast(new AfterimageNode(this.x, this.y));
+            afterimageSampleTimer = 0f;
+            return;
+        }
+
+        afterimageSampleTimer += delta;
+        if (afterimageSampleTimer >= AFTERIMAGE_SAMPLE_INTERVAL) {
+            afterimageSampleTimer = 0f;
+            if (slowMoTrail.size() >= MAX_AFTERIMAGES) {
+                slowMoTrail.removeFirst();
+            }
+            slowMoTrail.addLast(new AfterimageNode(this.x, this.y));
         }
     }
 
@@ -273,7 +309,13 @@ public class Player extends EntityShooter {
     }
 
     public void activateSlowMotion(float durationSeconds) {
+        boolean wasInactive = !isSlowMotionActive();
         this.slowMotionTimer = Math.max(this.slowMotionTimer, durationSeconds);
+        if (wasInactive) {
+            this.slowMoTrail.clear();
+            this.slowMoTrail.addLast(new AfterimageNode(this.x, this.y));
+            this.afterimageSampleTimer = 0f;
+        }
     }
 
     public void activateBoost(float durationSeconds) {
@@ -307,12 +349,11 @@ public class Player extends EntityShooter {
         if (Gdx.input.isKeyPressed(Input.Keys.Z)) {
             float originX = this.x + getEffectiveWidth() / 2f;
             float originY = this.y + getEffectiveHeight();
-            float fireRateMultiplier = isBoostActive() ? 0.62f : 1.0f; // +38% fire rate saat Boost
+            float fireRateMultiplier = isBoostActive() ? 0.62f : 1.0f;
 
             // 1. Senjata utama (Vulcan / Laser / Plasma)
             if (weapon == WEAPON_PLASMA) {
                 int activeLvl = weaponLevels[WEAPON_PLASMA];
-                // Interval makin rapat seiring kenaikan level Plasma & Boost
                 float levelInterval = Math.max(0.010f, PLASMA_FIRE_INTERVAL - (activeLvl - 1) * 0.0005f);
                 float effectivePlasmaInterval = levelInterval * fireRateMultiplier;
 
@@ -333,7 +374,6 @@ public class Player extends EntityShooter {
             }
 
             // 2. Missiles bersamaan dengan tombol Z
-            // Saat Boost aktif: gunakan VFormationShot dengan BulletMovementPattern rudal yang sama
             float effectiveMissileInterval = MISSILE_INTERVAL * fireRateMultiplier;
             if (missileLevel > 0 && lastMissile >= effectiveMissileInterval) {
                 lastMissile = 0f;
@@ -379,12 +419,6 @@ public class Player extends EntityShooter {
         }
     }
 
-    /**
-     * Scaling level 1..10 untuk tipe senjata Plasma:
-     * - Level 1..4 : 1 sinar Plasma utama yang makin lebar & kuat
-     * - Level 5..7 : 2 sinar Plasma paralel (kiri & kanan)
-     * - Level 8..10: 3 sinar Plasma (tengah + sayap kiri/kanan)
-     */
     private void firePlasmaScaled(float originX, float originY, int activeLvl, BulletManager bulletManager) {
         float beamWidth = 7f + (activeLvl - 1) * 1.8f;
         float plasmaSpeed = 660f + (activeLvl - 1) * 18f;
@@ -414,10 +448,6 @@ public class Player extends EntityShooter {
         }
     }
 
-    /**
-     * Tombol X: menembakkan special yang sedang dipilih. Setiap pemakaian memakai 1 spell card
-     * dan harus menunggu cooldown milik special tersebut.
-     */
     public SpecialAttack shootSpecial() {
         if (Gdx.graphics == null || Gdx.input == null) return null;
         lastSpecial += Gdx.graphics.getDeltaTime();
@@ -453,6 +483,14 @@ public class Player extends EntityShooter {
         return specialWeapons.isEmpty() ? null : specialWeapons.get(specialIndex);
     }
 
+    private String getCurrentWeaponSpriteKey() {
+        return switch (this.weapon) {
+            case WEAPON_STRAIGHT -> "player_laser";
+            case WEAPON_PLASMA -> "player_plasma";
+            default -> "player_vulcan";
+        };
+    }
+
     @Override
     public void render() {
         render(this.batch);
@@ -461,15 +499,55 @@ public class Player extends EntityShooter {
     @Override
     public void render(SpriteBatch targetBatch) {
         if (targetBatch == null || !active) return;
-        if (texture != null) {
+
+        // 1. Gambar 3 bayangan (Afterimage Trail) saat Slow Motion aktif di belakang pesawat utama
+        if (isSlowMotionActive() && !slowMoTrail.isEmpty()) {
+            renderSlowMoAfterimages(targetBatch);
+        }
+
+        // 2. Gambar pesawat utama sesuai status senjata (Vulcan / Laser / Plasma)
+        TextureRegion currentRegion = AssetManager.getInstance().getTextureRegion(getCurrentWeaponSpriteKey());
+        if (currentRegion != null) {
+            targetBatch.draw(currentRegion, this.x, this.y);
+        } else if (texture != null) {
             targetBatch.draw(texture, this.x, this.y);
         } else {
             super.render(targetBatch);
         }
 
+        // 3. Gambar efek Shield jika aktif
         if (hasActiveShield()) {
             renderShieldSprite(targetBatch);
         }
+    }
+
+    private void renderSlowMoAfterimages(SpriteBatch targetBatch) {
+        TextureRegion ghostRegion = AssetManager.getInstance().getTextureRegion(getCurrentWeaponSpriteKey());
+        if (ghostRegion == null) {
+            ghostRegion = this.spriteRegion;
+        }
+        if (ghostRegion == null && this.texture != null) {
+            ghostRegion = new TextureRegion(this.texture);
+        }
+        if (ghostRegion == null) return;
+
+        float prevColor = targetBatch.getPackedColor();
+        int count = slowMoTrail.size();
+        int index = 0;
+
+        // Iterasi dari oldest (bayangan ke-3, paling jauh & paling transparan) ke newest (bayangan ke-1)
+        for (AfterimageNode node : slowMoTrail) {
+            // Hindari menggambar bayangan tepat bertumpuk jika player benar-benar diam di titik tersebut
+            int alphaSlot = Math.max(0, Math.min(AFTERIMAGE_ALPHAS.length - 1,
+                (AFTERIMAGE_ALPHAS.length - count) + index));
+            float alpha = AFTERIMAGE_ALPHAS[alphaSlot];
+
+            targetBatch.setColor(1f, 1f, 1f, alpha);
+            targetBatch.draw(ghostRegion, node.x, node.y);
+            index++;
+        }
+
+        targetBatch.setPackedColor(prevColor);
     }
 
     private void renderShieldSprite(SpriteBatch targetBatch) {
@@ -523,12 +601,7 @@ public class Player extends EntityShooter {
         this.weapon = newWeapon;
         this.power = weaponLevels[this.weapon];
 
-        String playerSpriteKey = switch (this.weapon) {
-            case WEAPON_STRAIGHT -> "player_laser";
-            case WEAPON_PLASMA -> "player_plasma";
-            default -> "player_vulcan";
-        };
-        TextureRegion reg = AssetManager.getInstance().getTextureRegion(playerSpriteKey);
+        TextureRegion reg = AssetManager.getInstance().getTextureRegion(getCurrentWeaponSpriteKey());
         if (reg != null) {
             setSprite(reg);
             if (this.texture != null) {
@@ -547,13 +620,13 @@ public class Player extends EntityShooter {
         this.hp -= damage;
         if (this.hp <= 0) {
             if (this.lives > 1) {
-                // Respawn langsung di layar dengan maxHp = 5
                 this.lives--;
                 this.maxHp = MAX_PLAYER_HP;
                 this.hp = MAX_PLAYER_HP;
                 this.x = spawnX;
                 this.y = spawnY;
                 this.invulnerableTimer = 2.5f;
+                this.slowMoTrail.clear();
             } else {
                 this.lives = 0;
                 this.hp = 0;
@@ -658,6 +731,8 @@ public class Player extends EntityShooter {
         this.shieldTimer = 0f;
         this.shieldAnimTime = 0f;
         this.slowMotionTimer = 0f;
+        this.slowMoTrail.clear();
+        this.afterimageSampleTimer = 0f;
         this.boostTimer = 0f;
         setWeapon(WEAPON_SPRAY);
         this.score = 0;
@@ -716,7 +791,7 @@ public class Player extends EntityShooter {
     }
 
     // ====================================================
-    // Save / Load (menu dayson)
+    // Save / Load
     // ====================================================
 
     public static class State {
@@ -795,6 +870,8 @@ public class Player extends EntityShooter {
         this.invulnerableTimer = Math.max(0f, st.invulnerableTimer);
         this.shieldTimer = Math.max(0f, st.shieldTimer);
         this.slowMotionTimer = Math.max(0f, st.slowMotionTimer);
+        this.slowMoTrail.clear();
+        this.afterimageSampleTimer = 0f;
         this.boostTimer = Math.max(0f, st.boostTimer);
         this.powerUpQueue.clear();
         if (st.powerUps != null) {
