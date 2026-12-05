@@ -22,6 +22,7 @@ import com.Vanguard.frontend.objects.specials.WingmanSupport;
 import com.Vanguard.frontend.observers.GameObserver;
 import com.Vanguard.frontend.states.BossWaveState;
 import com.Vanguard.frontend.states.EnemyWaveState;
+import com.Vanguard.frontend.states.Stage2WaveState;
 import com.Vanguard.frontend.states.StageClearState;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
@@ -178,14 +179,13 @@ public class StageFacade {
     }
 
     private void updateBulletsWithTimeScale(float playerDelta, float worldDelta, float width, float height) {
-        // Player bullets bergerak pada kecepatan penuh (playerDelta), enemy bullets mengikuti worldDelta
         Iterator<Bullet> pIter = bulletManager.getActivePlayerBullets().iterator();
         while (pIter.hasNext()) {
             Bullet b = pIter.next();
             b.update(playerDelta);
             if (b.isOffScreen(width, height) || b.isDestroyed()) {
-                b.destroy();
                 pIter.remove();
+                bulletManager.recyclePlayerBullet(b);
             }
         }
 
@@ -194,8 +194,8 @@ public class StageFacade {
             Bullet b = eIter.next();
             b.update(worldDelta);
             if (b.isOffScreen(width, height) || b.isDestroyed()) {
-                b.destroy();
                 eIter.remove();
+                bulletManager.recycleEnemyBullet(b);
             }
         }
     }
@@ -267,11 +267,15 @@ public class StageFacade {
 
         if (waveManager.getCurrentState() instanceof EnemyWaveState waveState) {
             data.waveState = "ENEMY";
+            data.stage = waveState.getStage();
             data.currentWave = waveState.getCurrentWave();
             data.spawnedInWave = waveState.getSpawnedInWave();
             data.waveSpawnTimer = waveState.getSpawnTimer();
         } else {
             data.waveState = "BOSS";
+            if (waveManager.getCurrentState() instanceof BossWaveState bossState) {
+                data.stage = bossState.getStage();
+            }
         }
 
         for (GameObject entity : entities) {
@@ -360,7 +364,7 @@ public class StageFacade {
         } else if ("BOSS".equals(data.waveState)) {
             waveManager.setState(new BossWaveState());   // boss tidak ada di save -> spawn baru
         } else {
-            EnemyWaveState waveState = new EnemyWaveState();
+            EnemyWaveState waveState = (data.stage == 2) ? new Stage2WaveState() : new EnemyWaveState();
             waveManager.setState(waveState);
             waveState.restoreProgress(data.currentWave, data.spawnedInWave, data.waveSpawnTimer);
         }
@@ -409,17 +413,12 @@ public class StageFacade {
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer) {
         if (batch == null) return;
 
-        // 1. Render background entities (Musuh, ItemBox, Item) & peluru musuh
+        // 1. Render background entities (Musuh, ItemBox, Item)
         batch.begin();
         drawBackground(batch);
         for (GameObject entity : entities) {
             if (entity != player && !entity.isDestroyed()) {
                 entity.render(batch);
-            }
-        }
-        for (Bullet enemyBullet : bulletManager.getActiveEnemyBullets()) {
-            if (!enemyBullet.isDestroyed()) {
-                enemyBullet.render(batch);
             }
         }
         batch.end();
@@ -435,7 +434,7 @@ public class StageFacade {
             Gdx.gl.glDisable(GL20.GL_BLEND);
         }
 
-        // 3. Render Player, Player Bullets (termasuk Plasma kotak ungu tua), Special, dan Wingman Support
+        // 3. Render Player, Player Bullets (termasuk Plasma kotak ungu tua), Peluru musuh, Special, dan Wingman Support
         batch.begin();
         if (!player.isDestroyed()) {
             player.render(batch);
@@ -443,6 +442,11 @@ public class StageFacade {
         for (Bullet playerBullet : bulletManager.getActivePlayerBullets()) {
             if (!playerBullet.isDestroyed()) {
                 playerBullet.render(batch);
+            }
+        }
+        for (Bullet enemyBullet : bulletManager.getActiveEnemyBullets()) {
+            if (!enemyBullet.isDestroyed()) {
+                enemyBullet.render(batch);
             }
         }
         for (SpecialAttack special : specials) {
@@ -464,12 +468,13 @@ public class StageFacade {
 
     /** Peta latar per kelompok wave (GameMap, GameMap2, GameMap3 dari Jaysen); boss memakai peta terakhir. */
     private String currentMapKey() {
-        if (waveManager.getCurrentState() instanceof EnemyWaveState waveState) {
-            int wave = waveState.getCurrentWave();
-            if (wave <= 3) return "map_main";   // wave 1-3
-            if (wave <= 6) return "map_2";      // wave 4-6
-            return "map_3";                     // wave 7-8
-
+        if (waveManager.getCurrentState() instanceof EnemyWaveState ws) {
+            int wave = ws.getCurrentWave();
+            if (ws.getStage() == 1) return wave <= 2 ? "map_main" : "map_2";
+            return wave <= 2 ? "map_2" : "map_3";   // stage 2 placeholder
+        }
+        if (waveManager.getCurrentState() instanceof BossWaveState b) {
+            return b.getStage() == 1 ? "map_2" : "map_3";
         }
         return "map_3";
     }

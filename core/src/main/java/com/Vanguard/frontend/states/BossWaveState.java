@@ -1,24 +1,34 @@
 package com.Vanguard.frontend.states;
 
-import com.Vanguard.frontend.objects.bosses.Overlord;
+import com.Vanguard.frontend.objects.bosses.Boss;
 import com.Vanguard.frontend.systems.LevelWaveManager;
 
-/** Boss Overlord (branch Djito). Stage clear saat Overlord kalah. */
 public class BossWaveState implements WaveState {
-    private Overlord boss;
+    private static final int FINAL_STAGE = 2;
+    private static final float OUTRO_DELAY = 3f;   // seconds between boss death and the next state
 
-    public BossWaveState() {
-    }
+    private final int stage;
+    private Boss boss;
+    private float outroTimer = 0f;
 
-    /** Dipakai saat Load Game: boss sudah ada (dipulihkan dari save), jadi tidak di-spawn ulang. */
-    public BossWaveState(Overlord existingBoss) {
+    public BossWaveState() { this(1, null); }
+    public BossWaveState(int stage) { this(stage, null); }
+    public BossWaveState(Boss existingBoss) { this(1, existingBoss); }
+    public BossWaveState(int stage, Boss existingBoss) {
+        this.stage = stage;
         this.boss = existingBoss;
     }
+
+    public int getStage() { return stage; }
 
     @Override
     public void onEnter(LevelWaveManager manager) {
         if (boss == null) {
-            boss = (manager != null) ? manager.spawnOverlord() : null;
+            switch (stage) {
+                case 1 -> boss = (manager != null) ? manager.spawnOverlord() : null;
+                case 2 -> boss = (manager != null) ? manager.spawnDreadnought() : null;
+                default -> boss = (manager != null) ? manager.spawnOverlord() : null;
+            }
         }
     }
 
@@ -29,7 +39,10 @@ public class BossWaveState implements WaveState {
         manager.updateActiveEnemies(delta);
 
         if (boss == null || boss.isDestroyed()) {
-            manager.setState(new StageClearState());
+            outroTimer += delta;
+            if (outroTimer >= OUTRO_DELAY) {
+                manager.setState(stage < FINAL_STAGE ? new Stage2WaveState() : new StageClearState());
+            }
         }
     }
 }

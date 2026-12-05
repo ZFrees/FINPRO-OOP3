@@ -135,9 +135,9 @@ public class Player extends EntityShooter {
                 new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE,
                     STRAIGHT_SPACING, null, null, STRAIGHT_SPRITE);
 
-            int plasmaDamage = BULLET_DAMAGE + (level - 1) * 2;
+            int plasmaDamage = BULLET_DAMAGE + (level - 1) / 8;
             result[WEAPON_PLASMA][level - 1] =
-                new FrontShot(660f + (level - 1) * 15f, plasmaDamage, PLASMA_SPRITE);
+                new FrontShot(1220f + (level - 1) * 15f, plasmaDamage, PLASMA_SPRITE);
         }
         return result;
     }
@@ -171,7 +171,7 @@ public class Player extends EntityShooter {
         this.power = clampLevel(power > 0 ? power : 1);
         this.weaponLevels[WEAPON_SPRAY] = this.power;
         this.spellCards = Math.max(0, spellCards);
-        this.speed = 220f;
+        this.speed = 350f;
         setSpecialWeapons(List.of(new BombWeapon(), new MissileWeapon()));
     }
 
@@ -377,7 +377,7 @@ public class Player extends EntityShooter {
             float effectiveMissileInterval = MISSILE_INTERVAL * fireRateMultiplier;
             if (missileLevel > 0 && lastMissile >= effectiveMissileInterval) {
                 lastMissile = 0f;
-                int missileDamage = (2 + missileLevel) * BULLET_DAMAGE;
+                int missileDamage = (2 + missileLevel) * BULLET_DAMAGE/4;
                 float missileSpeed = 290f + missileLevel * 25f;
                 float missileOriginY = this.y + getEffectiveHeight() * 0.5f;
 
@@ -422,7 +422,7 @@ public class Player extends EntityShooter {
     private void firePlasmaScaled(float originX, float originY, int activeLvl, BulletManager bulletManager) {
         float beamWidth = 7f + (activeLvl - 1) * 1.8f;
         float plasmaSpeed = 660f + (activeLvl - 1) * 18f;
-        int segmentDamage = BULLET_DAMAGE + (activeLvl - 1) * 2;
+        int segmentDamage = BULLET_DAMAGE / 4 + (activeLvl - 1) / 4;
         float turnRate = 3.2f + (activeLvl - 1) * 0.25f;
 
         float[] xOffsets;

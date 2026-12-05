@@ -12,10 +12,14 @@ import com.Vanguard.frontend.systems.LevelWaveManager;
 public class EnemyWaveState implements WaveState {
     private static final int TOTAL_WAVES = 4;
 
-    private int currentWave = 1;
-    private int spawnedInWave = 0;
-    private float spawnTimer = 0f;
-    private float spawnDelay = 2f;
+    protected int currentWave = 1;
+    protected int spawnedInWave = 0;
+    protected float spawnTimer = 0f;
+    protected float spawnDelay = 2f;
+
+    public int getStage() { return 1; }
+    protected int totalWaves() { return TOTAL_WAVES; }
+    protected WaveState nextState() { return new BossWaveState(getStage()); }
 
     @Override
     public void onEnter(LevelWaveManager manager) {
@@ -37,7 +41,7 @@ public class EnemyWaveState implements WaveState {
         this.spawnTimer = Math.max(0f, timer);
     }
 
-    private int enemiesInWave(int wave) {
+    protected int enemiesInWave(int wave) {
         return switch (wave) {
             case 1 -> 25;
             case 2 -> 30;
@@ -62,18 +66,18 @@ public class EnemyWaveState implements WaveState {
         manager.updateActiveEnemies(delta);
 
         if (spawnedInWave >= enemiesInWave(currentWave) && manager.areAllEnemiesDefeated()) {
-            if (currentWave < TOTAL_WAVES) {
+            if (currentWave < totalWaves()) {
                 currentWave++;
                 spawnedInWave = 0;
                 spawnTimer = 0f;
-                spawnDelay = 2f;      // breather before the next wave's first spawn
+                spawnDelay = 2f;
             } else {
-                manager.setState(new BossWaveState());
+                manager.setState(nextState());
             }
         }
     }
 
-    private void spawnNext(LevelWaveManager manager) {
+    protected void spawnNext(LevelWaveManager manager) {
         float x = manager.getScreenWidth();
         float y = manager.getScreenHeight();
         switch (currentWave) {
@@ -88,14 +92,14 @@ public class EnemyWaveState implements WaveState {
         final float GAP = 0.4f, GROUP_PAUSE = 2f;
         if (spawnedInWave < 6) {
             manager.spawnFighter(0.25f * x, y - 20f);
-            spawnDelay = (spawnedInWave == 5) ? GROUP_PAUSE : GAP;
+            spawnDelay = (spawnedInWave == 5) ? GROUP_PAUSE : 0.5f;
         } else if (spawnedInWave < 12) {
             manager.spawnFighter(0.75f * x, y - 20f);
-            spawnDelay = (spawnedInWave == 11) ? GROUP_PAUSE : GAP;
+            spawnDelay = (spawnedInWave == 11) ? GROUP_PAUSE : 0.5f;
         } else if (spawnedInWave < 24) {
             manager.spawnFighter(0.25f * x, y - 20f);
             manager.spawnFighter(0.75f * x, y - 20f);
-            spawnDelay = (spawnedInWave == 23) ? GROUP_PAUSE : GAP;
+            spawnDelay = (spawnedInWave == 23) ? GROUP_PAUSE : 0.8f;
         } else if (spawnedInWave == 24) {
             manager.spawnBetty(0.25f * x, y - 100f);
             manager.spawnBetty(0.75f * x, y - 100f);

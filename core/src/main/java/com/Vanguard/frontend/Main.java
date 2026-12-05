@@ -216,7 +216,7 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.V)) {
             stage.getPlayer().switchSpecial();
         }
-        // F = Fighter, B = Bouncer, N = Bunker, H = Homer, O = boss Overlord, I = item senjata
+        // F = Fighter, B = Bouncer, N = Bunker, H = Homer, O = boss Dreadnought, I = item senjata
         if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
             stage.getWaveManager().spawnFighterAtRandomTop();
         }
@@ -234,8 +234,11 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.N)) {
             stage.getWaveManager().spawnBunkerAtRandomTop();
         }
+//        if (Gdx.input.isKeyJustPressed(Input.Keys.O)) {
+//            stage.getWaveManager().spawnOverlord();
+//        }
         if (Gdx.input.isKeyJustPressed(Input.Keys.O)) {
-            stage.getWaveManager().spawnOverlord();
+            stage.getWaveManager().spawnDreadnought();
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
             stage.spawnItem(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f, ItemType.SHOTPATT);

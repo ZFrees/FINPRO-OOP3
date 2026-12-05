@@ -206,6 +206,18 @@ public class BulletManager {
         }
     }
 
+    public void recyclePlayerBullet(Bullet b) {
+        if (b == null) return;
+        b.destroy();
+        playerBulletPool.offer(b);
+    }
+
+    public void recycleEnemyBullet(Bullet b) {
+        if (b == null) return;
+        b.destroy();
+        enemyBulletPool.offer(b);
+    }
+
     public void clearEnemyBullets() {
         clearEnemyBullets(null);
     }

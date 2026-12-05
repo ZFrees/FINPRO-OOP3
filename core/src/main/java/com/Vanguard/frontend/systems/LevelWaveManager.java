@@ -2,6 +2,7 @@ package com.Vanguard.frontend.systems;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.bosses.Dreadnought;
 import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.enemies.Betty;
 import com.Vanguard.frontend.objects.enemies.Bouncer;
@@ -105,14 +106,25 @@ public class LevelWaveManager {
         return register(ObjectFactory.createFighter(x, y, "Fighter", FIGHTER_HP));
     }
 
+    public Interceptor spawnInterceptor(float x, float y) {
+        return register(ObjectFactory.createInterceptor(x, y, "Interceptor", Interceptor.HP));
+    }
+
     public Interceptor spawnInterceptorAtRandomTop() {
-        return register(ObjectFactory.createInterceptor(
-            MathUtils.random(40f, getScreenWidth() - 76f), getScreenHeight() - 60f, "Interceptor", Interceptor.HP));
+        return spawnInterceptor(
+            MathUtils.random(40f, getScreenWidth() - 76f),
+            getScreenHeight() - 60f);
+    }
+
+
+    public Gunship spawnGunship(float x, float y) {
+        return register(ObjectFactory.createGunship(x, y, "Gunship", Gunship.HP));
     }
 
     public Gunship spawnGunshipAtRandomTop() {
-        return register(ObjectFactory.createGunship(
-            MathUtils.random(40f, getScreenWidth() - 100f), getScreenHeight() - 100f, "Gunship", Gunship.HP));
+        return spawnGunship(
+            MathUtils.random(40f, getScreenWidth() - 100f),
+            getScreenHeight() - 100f);
     }
 
     public Tank spawnTankAtRandomTop() {
@@ -120,9 +132,14 @@ public class LevelWaveManager {
             MathUtils.random(40f, getScreenWidth() - 76f), getScreenHeight() - 50f, "Tank", Tank.HP));
     }
 
+    public Cruiser spawnCruiser(float x, float y) {
+        return register(ObjectFactory.createCruiser(x, y, "Cruiser", Cruiser.HP));
+    }
+
     public Cruiser spawnCruiserAtRandomTop() {
-        return register(ObjectFactory.createCruiser(
-            MathUtils.random(40f, getScreenWidth() - 150f), getScreenHeight() - 80f, "Cruiser", Cruiser.HP));
+        return spawnCruiser(
+            MathUtils.random(40f, getScreenWidth() - 150f),
+            getScreenHeight() - 80f);
     }
 
     public Homer spawnHomer(float x, float y) {
@@ -178,6 +195,12 @@ public class LevelWaveManager {
         float w = getScreenWidth();
         float h = getScreenHeight();
         return register(ObjectFactory.createOverlord((w - 96f) / 2f, h - 96f, player, w, h));
+    }
+
+    public Dreadnought spawnDreadnought() {
+        float w = getScreenWidth();
+        float h = getScreenHeight();
+        return register(ObjectFactory.createDreadnought((w - 96f) / 2f, h - 96f, w, h));
     }
 
     public float getScreenWidth() {
