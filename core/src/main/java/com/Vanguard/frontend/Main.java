@@ -56,7 +56,6 @@ public class Main extends ApplicationAdapter {
 
         AssetManager.getInstance().init();
         AudioManager.getInstance().init();
-        AudioManager.getInstance().playBackgroundMusic();
 
         scoreApi = new ScoreApi();
         scoreApi.refreshLeaderboard();
@@ -138,11 +137,18 @@ public class Main extends ApplicationAdapter {
         scoreSubmitted = false;
         endTimer = 0f;
         phase = Phase.PLAYING;
+        AudioManager.getInstance().restartBackgroundMusic();
+    }
+
+    private void resumePlaying() {
+        phase = Phase.PLAYING;
+        AudioManager.getInstance().playBackgroundMusic();
     }
 
     private void returnToMenu(boolean refreshLeaderboard) {
         stage = null;
         phase = Phase.MENU;
+        AudioManager.getInstance().stopBackgroundMusic();
         if (refreshLeaderboard) {
             scoreApi.refreshLeaderboard();
         }
@@ -155,6 +161,7 @@ public class Main extends ApplicationAdapter {
     private void updatePlaying(float delta) {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             phase = Phase.PAUSED;
+            AudioManager.getInstance().pauseBackgroundMusic();
             return;
         }
 
@@ -190,6 +197,11 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.B)) {
             stage.getWaveManager().spawnBouncerAtTopCorner();
         }
+        // U = Interceptor, G = Gunship, T = Tank, M = Cruiser
+        if (Gdx.input.isKeyJustPressed(Input.Keys.U)) stage.getWaveManager().spawnInterceptorAtRandomTop();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.G)) stage.getWaveManager().spawnGunshipAtRandomTop();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.T)) stage.getWaveManager().spawnTankAtRandomTop();
+        if (Gdx.input.isKeyJustPressed(Input.Keys.M)) stage.getWaveManager().spawnCruiserAtRandomTop();
         if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
             stage.getWaveManager().spawnHomerAtRandomTop();
         }
@@ -225,12 +237,12 @@ public class Main extends ApplicationAdapter {
 
     private void updatePaused() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
-            phase = Phase.PLAYING;
+            resumePlaying();
             return;
         }
 
         switch (pauseMenu.render()) {
-            case RESUME -> phase = Phase.PLAYING;
+            case RESUME -> resumePlaying();
             case SAVE -> {
                 boolean ok = SaveManager.getInstance().saveGame(stage.createSaveData());
                 returnToMenu(true);
@@ -258,6 +270,7 @@ public class Main extends ApplicationAdapter {
 
         endTimer = 0f;
         phase = Phase.ENDED;
+        AudioManager.getInstance().stopBackgroundMusic();
     }
 
     private void updateEnded(float delta) {

@@ -10,7 +10,11 @@ import com.Vanguard.frontend.objects.enemies.Betty;
 import com.Vanguard.frontend.objects.enemies.Bunker;
 import com.Vanguard.frontend.objects.enemies.Bouncer;
 import com.Vanguard.frontend.objects.enemies.Fighter;
+import com.Vanguard.frontend.objects.enemies.Cruiser;
+import com.Vanguard.frontend.objects.enemies.Gunship;
 import com.Vanguard.frontend.objects.enemies.Homer;
+import com.Vanguard.frontend.objects.enemies.Interceptor;
+import com.Vanguard.frontend.objects.enemies.Tank;
 import com.Vanguard.frontend.objects.specials.SpecialWeapon;
 import java.util.List;
 import com.Vanguard.frontend.objects.bullets.Bullet;
@@ -138,6 +142,50 @@ public class ObjectFactory {
     public static Fighter createFighter(float x, float y, String name, int hp) {
         Texture tex = AssetManager.getInstance().getTexture("Enemy/Fighter.png");
         return new Fighter(x, y, name, hp, null, tex, currentPlayer);
+    }
+
+    // ---- Musuh baru (sprite dari aset Jaysen: AirForces / Artillery) ----
+
+    /** Ukuran tampilan sprite dengan lebar {@code targetWidth} dan rasio asli dipertahankan. */
+    private static float[] spriteSize(String key, float targetWidth) {
+        TextureRegion region = AssetManager.getInstance().getTextureRegion(key);
+        if (region == null || region.getRegionWidth() <= 0) return new float[] { targetWidth, targetWidth };
+        return new float[] { targetWidth, targetWidth * region.getRegionHeight() / region.getRegionWidth() };
+    }
+
+    private static void applySprite(Enemy enemy, String key) {
+        AssetManager assets = AssetManager.getInstance();
+        TextureRegion region = assets.getTextureRegion(key);
+        if (region == null) region = assets.getTextureRegion("air_force_1");
+        if (region != null) enemy.setSprite(region);
+    }
+
+    public static Interceptor createInterceptor(float x, float y, String name, int hp) {
+        float[] s = spriteSize(Interceptor.SPRITE_KEY, Interceptor.DISPLAY_WIDTH);
+        Interceptor e = new Interceptor(x, y, s[0], s[1], name, hp, currentPlayer);
+        applySprite(e, Interceptor.SPRITE_KEY);
+        return e;
+    }
+
+    public static Gunship createGunship(float x, float y, String name, int hp) {
+        float[] s = spriteSize(Gunship.SPRITE_KEY, Gunship.DISPLAY_WIDTH);
+        Gunship e = new Gunship(x, y, s[0], s[1], name, hp, currentPlayer);
+        applySprite(e, Gunship.SPRITE_KEY);
+        return e;
+    }
+
+    public static Tank createTank(float x, float y, String name, int hp) {
+        float[] s = spriteSize(Tank.SPRITE_KEY, Tank.DISPLAY_WIDTH);
+        Tank e = new Tank(x, y, s[0], s[1], name, hp, currentPlayer);
+        applySprite(e, Tank.SPRITE_KEY);
+        return e;
+    }
+
+    public static Cruiser createCruiser(float x, float y, String name, int hp) {
+        float[] s = spriteSize(Cruiser.SPRITE_KEY, Cruiser.DISPLAY_WIDTH);
+        Cruiser e = new Cruiser(x, y, s[0], s[1], name, hp, currentPlayer);
+        applySprite(e, Cruiser.SPRITE_KEY);
+        return e;
     }
 
     public static Homer createHomer(float x, float y, String name, int hp) {

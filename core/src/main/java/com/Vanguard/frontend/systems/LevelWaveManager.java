@@ -8,7 +8,11 @@ import com.Vanguard.frontend.objects.enemies.Bouncer;
 import com.Vanguard.frontend.objects.enemies.Bunker;
 import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.Vanguard.frontend.objects.enemies.Fighter;
+import com.Vanguard.frontend.objects.enemies.Cruiser;
+import com.Vanguard.frontend.objects.enemies.Gunship;
 import com.Vanguard.frontend.objects.enemies.Homer;
+import com.Vanguard.frontend.objects.enemies.Interceptor;
+import com.Vanguard.frontend.objects.enemies.Tank;
 import com.Vanguard.frontend.objects.enemies.ItemBox;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
@@ -101,6 +105,26 @@ public class LevelWaveManager {
         return register(ObjectFactory.createFighter(x, y, "Fighter", FIGHTER_HP));
     }
 
+    public Interceptor spawnInterceptorAtRandomTop() {
+        return register(ObjectFactory.createInterceptor(
+            MathUtils.random(40f, getScreenWidth() - 76f), getScreenHeight() - 60f, "Interceptor", Interceptor.HP));
+    }
+
+    public Gunship spawnGunshipAtRandomTop() {
+        return register(ObjectFactory.createGunship(
+            MathUtils.random(40f, getScreenWidth() - 100f), getScreenHeight() - 100f, "Gunship", Gunship.HP));
+    }
+
+    public Tank spawnTankAtRandomTop() {
+        return register(ObjectFactory.createTank(
+            MathUtils.random(40f, getScreenWidth() - 76f), getScreenHeight() - 50f, "Tank", Tank.HP));
+    }
+
+    public Cruiser spawnCruiserAtRandomTop() {
+        return register(ObjectFactory.createCruiser(
+            MathUtils.random(40f, getScreenWidth() - 150f), getScreenHeight() - 80f, "Cruiser", Cruiser.HP));
+    }
+
     public Homer spawnHomer(float x, float y) {
         return register(ObjectFactory.createHomer(x, y, "Homer", HOMER_HP));
     }
@@ -190,6 +214,7 @@ public class LevelWaveManager {
 
             if (!enemy.isSummoning() && enemy.getShootingPattern() != null && enemy.canShoot(delta)) {
                 enemy.shootBullet(bulletManager);
+                AudioManager.getInstance().playSound(AudioManager.SFX_ENEMY_SHOOT);
             }
         }
     }

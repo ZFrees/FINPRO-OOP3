@@ -71,3 +71,27 @@ Tidak disimpan: peluru yang sedang terbang, efek ledakan, special/wingman yang s
 - `CompositeShootingPattern` Djito1 menambah `every.add(1)` di `add(pattern)` yang membuat daftar tidak sinkron dengan versi merge -> tidak diambil.
 - `Bullet.update` Djito1 menambah stateTime dua kali -> diperbaiki; `bulletType` di `init()` dikembalikan.
 - Aset Djito lama (`Player/player.png`, `bullet_spray.png`, dst.) tetap menjadi cadangan bila aset Jaysen tidak ditemukan.
+
+---
+
+# Stage diperpanjang: 8 wave + boss, 4 musuh baru
+
+Musuh baru (sprite Jaysen `Entity/Enemy/*`, peluru `Bullet/Enemy/EnemyBullet2-5`):
+| Musuh | Sprite | HP | Perilaku |
+|---|---|---|---|
+| Interceptor (`U`) | AirForces/Air4 | 40 | cepat, turun berkelok (sinus), 1 peluru terarah / 1,4 dtk |
+| Gunship (`G`) | AirForces/Air9 | 120 | melayang bolak-balik di atas, 3 peluru menyebar / 1,5 dtk |
+| Tank (`T`) | Artillery/Art3 | 80 | darat: turun sama cepat dengan gulir peta (tampak diam), 1 peluru terarah / 1,2 dtk |
+| Cruiser (`M`) | AirForces/Air5 | 300 | lambat dan lebar, 5 peluru menyebar / 1,8 dtk |
+
+Wave (huruf = musuh; F Fighter, B Bouncer, E Betty, K Bunker, H Homer, I/G/T/C = musuh baru), skrip ada di `EnemyWaveState.WAVES`:
+1 `FFFFF` | 2 `FBFBFKF` | 3 `EBHBKBHKF` | 4 `IIFIBIFIII` | 5 `TTITBTFTIKT` | 6 `GIIGFKIGBITG` | 7 `CIIFHITTCBGIH` | 8 `ECGHIITKGHBICT` -> boss Overlord.
+Jeda spawn 1,2 dtk (wave 1-3), lalu makin rapat sampai 0,8 dtk. Peta latar: wave 1-3 GameMap, 4-6 GameMap2, 7-8 dan boss GameMap3.
+Semua jenis baru ikut Save/Load. Save lama tetap bisa dimuat (wave 1-3 tidak berubah urutannya).
+
+## Audio
+- assets/audio/music/gameplay.mp3 (= lv5.mp3): diputar saat game mulai/load, dijeda di menu pause, dilanjutkan saat resume, berhenti saat game over/stage clear/kembali ke menu.
+- assets/audio/sfx/: player_shoot.wav, player_special.wav, enemy_destroy.wav (dikonversi dari FLV/Nellymoser karena libGDX tak bisa membacanya), player_destroy.mp3, enemy_shoot.mp3.
+- Hook: Player (tembak, special, hancur/kehilangan nyawa), Enemy.takeDamage (musuh hancur, mencakup peluru/bom/missile/wingman), LevelWaveManager (musuh menembak).
+- AudioManager: SFX yang sama dibatasi minimal 0.04 s antar putaran; volume SFX 0.30.
+- Belum dikompilasi/dijalankan.
