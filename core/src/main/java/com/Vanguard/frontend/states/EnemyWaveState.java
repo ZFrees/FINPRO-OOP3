@@ -153,8 +153,10 @@ public class EnemyWaveState implements WaveState {
             }
             spawnDelay = 0.6f;
         } else {                                       // closing Betty pair, closer together
-            manager.spawnBetty(0.35f * x, y - 100f);
-            manager.spawnBetty(0.65f * x, y - 100f);
+            manager.spawnBetty(0.35f * x, 0.9f * y);
+            manager.spawnBetty(0.65f * x, 0.9f * y);
+            manager.spawnBetty(0.15f * x, 0.7f * y);
+            manager.spawnBetty(0.85f * x, 0.7f * y);
         }
     }
 
