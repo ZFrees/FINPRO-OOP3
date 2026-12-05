@@ -310,14 +310,14 @@ public class Player extends EntityShooter {
 
                     if (lastPlasmaSound >= FIRE_INTERVAL) {
                         lastPlasmaSound = 0f;
-                        AudioManager.getInstance().playSound("shoot");
+                        AudioManager.getInstance().playSound(AudioManager.SFX_PLAYER_SHOOT);
                     }
                 }
             } else if (lastBullet >= FIRE_INTERVAL) {
                 lastBullet = 0f;
                 int activeLvl = weaponLevels[weapon];
                 patterns[weapon][activeLvl - 1].execute(originX, originY, bulletManager, true);
-                AudioManager.getInstance().playSound("shoot");
+                AudioManager.getInstance().playSound(AudioManager.SFX_PLAYER_SHOOT);
             }
 
             // 2. Missiles V-Formation (4 jalur: 2 kiri, 2 kanan) bersamaan dengan tombol Z
@@ -351,10 +351,12 @@ public class Player extends EntityShooter {
             lastSpecial = 0f;
             spellCards--;
             notifyObservers();
-            return special.fire(
+            SpecialAttack attack = special.fire(
                 this.x + (getEffectiveWidth() / 2f),
                 this.y + getEffectiveHeight(),
                 this.power);
+            AudioManager.getInstance().playSound(AudioManager.SFX_PLAYER_SPECIAL);
+            return attack;
         }
         return null;
     }
@@ -478,7 +480,7 @@ public class Player extends EntityShooter {
                 this.hp = 0;
                 destroy();
             }
-            AudioManager.getInstance().playSound("death");
+            AudioManager.getInstance().playSound(AudioManager.SFX_PLAYER_DESTROY);
         }
         notifyObservers();
     }

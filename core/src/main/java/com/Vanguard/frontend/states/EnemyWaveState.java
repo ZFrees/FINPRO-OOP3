@@ -3,16 +3,23 @@ package com.Vanguard.frontend.states;
 import com.Vanguard.frontend.systems.LevelWaveManager;
 
 /**
- * 3 wave musuh branch Djito:
- *  wave 1 : Fighter
- *  wave 2 : Fighter + Bouncer bergantian (+1 Bunker)
- *  wave 3 : Betty (hover) + Fighter + Bouncer (+2 Bunker, 2 Homer menggantikan Fighter)
- * Setelah semua musuh wave 3 kalah, stage lanjut ke boss Overlord ({@link BossWaveState}).
+ * 8 wave musuh, lalu boss Overlord ({@link BossWaveState}). Tiap wave adalah skrip huruf, satu huruf per musuh
+ * yang dimunculkan berurutan:
+ *   F Fighter | B Bouncer | E Betty | K Bunker (diam) | H Homer (peluru homing)
+ *   I Interceptor (cepat, berkelok) | G Gunship (melayang, 3 peluru) | T Tank (darat) | C Cruiser (berat)
  */
 public class EnemyWaveState implements WaveState {
-    private static final int TOTAL_WAVES = 3;
-    private static final int BASE_ENEMIES = 5;
-    private static final float SPAWN_INTERVAL = 1.2f;
+    private static final String[] WAVES = {
+        "FFFFF",            // 1
+        "FBFBFKF",          // 2  (+ Bunker)
+        "EBHBKBHKF",        // 3  (Betty, Homer, 2 Bunker)
+        "IIFIBIFIII",       // 4  Interceptor
+        "TTITBTFTIKT",      // 5  Tank
+        "GIIGFKIGBITG",     // 6  Gunship
+        "CIIFHITTCBGIH",    // 7  Cruiser
+        "ECGHIITKGHBICT"    // 8  semua jenis
+    };
+    private static final int TOTAL_WAVES = WAVES.length;
 
     private int currentWave = 1;
     private int spawnedInWave = 0;
@@ -38,7 +45,7 @@ public class EnemyWaveState implements WaveState {
     }
 
     private int enemiesInWave(int wave) {
-        return BASE_ENEMIES + (wave - 1) * 2;   // 5, 7, 9
+        return WAVES[Math.max(1, Math.min(TOTAL_WAVES, wave)) - 1].length();
     }
 
     @Override
@@ -47,7 +54,7 @@ public class EnemyWaveState implements WaveState {
 
         if (spawnedInWave < enemiesInWave(currentWave)) {
             spawnTimer += delta;
-            if (spawnTimer >= SPAWN_INTERVAL) {
+            if (spawnTimer >= spawnInterval(currentWave)) {
                 spawnTimer = 0f;
                 spawnNext(manager);
                 spawnedInWave++;
@@ -67,27 +74,25 @@ public class EnemyWaveState implements WaveState {
         }
     }
 
+    /** Jeda antar kemunculan: 1.2 dtk di wave 1-3, lalu makin rapat sampai minimal 0.8 dtk. */
+    private static float spawnInterval(int wave) {
+        return (wave <= 3) ? 1.2f : Math.max(0.8f, 1.2f - 0.06f * (wave - 3));
+    }
+
     private void spawnNext(LevelWaveManager manager) {
-        switch (currentWave) {
-            case 1 -> manager.spawnFighterAtRandomTop();
-            case 2 -> {
-                if (spawnedInWave == 5) manager.spawnBunkerAtRandomTop();
-                else if (spawnedInWave % 2 == 0) manager.spawnFighterAtRandomTop();
-                else manager.spawnBouncerAtTopCorner();
-            }
-            default -> {
-                if (spawnedInWave == 0) {
-                    manager.spawnBetty(manager.getScreenWidth() / 2f - 36f, manager.getScreenHeight() - 100f);
-                } else if (spawnedInWave == 4 || spawnedInWave == 7) {
-                    manager.spawnBunkerAtRandomTop();
-                } else if (spawnedInWave == 2 || spawnedInWave == 6) {
-                    manager.spawnHomerAtRandomTop();
-                } else if (spawnedInWave % 2 == 0) {
-                    manager.spawnFighterAtRandomTop();
-                } else {
-                    manager.spawnBouncerAtTopCorner();
-                }
-            }
+        String script = WAVES[currentWave - 1];
+        char code = script.charAt(Math.min(spawnedInWave, script.length() - 1));
+        switch (code) {
+            case 'F' -> manager.spawnFighterAtRandomTop();
+            case 'B' -> manager.spawnBouncerAtTopCorner();
+            case 'E' -> manager.spawnBetty(manager.getScreenWidth() / 2f - 36f, manager.getScreenHeight() - 100f);
+            case 'K' -> manager.spawnBunkerAtRandomTop();
+            case 'H' -> manager.spawnHomerAtRandomTop();
+            case 'I' -> manager.spawnInterceptorAtRandomTop();
+            case 'G' -> manager.spawnGunshipAtRandomTop();
+            case 'T' -> manager.spawnTankAtRandomTop();
+            case 'C' -> manager.spawnCruiserAtRandomTop();
+            default -> manager.spawnFighterAtRandomTop();
         }
     }
 }
