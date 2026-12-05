@@ -8,45 +8,106 @@ import com.Vanguard.frontend.objects.patterns.bulletStrategy.LinearBulletMovemen
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Polygon;
 
 public class Bullet extends GameObject {
     private static final BulletMovementPattern DEFAULT_MOVEMENT = new LinearBulletMovement();
     private BulletType bulletType;
     private int damage;
     private boolean playerBullet;
+    private boolean grazed = false;
+    private int bounces = 0;   // dipakai BouncingBulletMovement
+    private SpriteBatch batch;
+    private Texture texture;
+    float vx, vy;
     private float angle = 90f;
     private BulletMovementPattern movementPattern = DEFAULT_MOVEMENT;
 
     public Bullet(float x, float y, int damage, float speed, SpriteBatch batch, Texture texture, BulletType bulletType){
         super(x, y, 8, 8, speed, batch, texture);
+        this.vx = 0;
+        this.vy = speed;
         this.damage = damage;
+        this.speed = speed;   // field speed milik GameObject (dibaca juga oleh pola gerak peluru)
+        this.batch = batch;
+        this.texture = texture;
         this.bulletType = bulletType;
+        if (texture != null) {
+            this.spriteRegion = new TextureRegion(texture);
+        }
     }
 
-    public void init(float x, float y, float vx, float vy, int damage, boolean playerBullet, Texture texture, BulletType bulletType) {
+    public Bullet(float x, float y, float speed, BulletType bulletType, int damage) {
+        this(x, y, damage, speed, null, null, bulletType);
+    }
+
+    public Bullet(float x, float y, BulletType bulletType, int damage) {
+        this(x, y, damage, 0f, null, null, bulletType);
+    }
+
+    public void init(float x, float y, float vx, float vy, BulletType bulletType, int damage, boolean playerBullet) {
         this.x = x;
         this.y = y;
+        this.vx = vx;
+        this.vy = vy;
 
         this.angle = (float) Math.toDegrees(Math.atan2(vy, vx));
         this.speed = (float) Math.hypot(vx, vy);
+        this.bulletType = bulletType;
         this.damage = damage;
         this.playerBullet = playerBullet;
-        this.bulletType = bulletType;
+        this.grazed = false;
+        this.bounces = 0;
         this.movementPattern = DEFAULT_MOVEMENT;
-        if (texture != null) {
-            this.texture = texture;
-            this.width = texture.getWidth();
-            this.height = texture.getHeight();
-            initHitboxes();
-        }
         this.stateTime = 0f;
         this.active = true;
+        if (this.shotHitbox != null) {
+            this.shotHitbox.setPosition(this.x, this.y);
+        }
+    }
+
+    public void init(float x, float y, float vx, float vy, int damage, boolean playerBullet, Texture texture, BulletType bulletType) {
+        init(x, y, vx, vy, bulletType, damage, playerBullet);
+        this.texture = texture;
+        if (texture != null) {
+            this.spriteRegion = new TextureRegion(texture);
+            this.width = texture.getWidth();
+            this.height = texture.getHeight();
+        }
+    }
+
+    @Override
+    public void setSprite(TextureRegion spriteRegion) {
+        super.setSprite(spriteRegion);
+        if (spriteRegion != null) {
+            this.width = spriteRegion.getRegionWidth();
+            this.height = spriteRegion.getRegionHeight();
+        }
+    }
+
+    @Override
+    public void setSprite(Texture sprite) {
+        super.setSprite(sprite);
+        this.texture = sprite;
+        if (sprite != null) {
+            this.width = sprite.getWidth();
+            this.height = sprite.getHeight();
+        }
     }
 
     @Override
     public void update(float delta){
-        super.update(delta);
-        movementPattern.move(this, delta);
+        this.stateTime += delta;
+        if (movementPattern != null) {
+            movementPattern.move(this, delta);
+        } else {
+            this.x += vx * delta;
+            this.y += vy * delta;
+        }
+        if (this.shotHitbox != null) {
+            this.shotHitbox.setPosition(this.x, this.y);
+        }
     }
 
     //getters
@@ -55,20 +116,35 @@ public class Bullet extends GameObject {
     public float getAngle() { return angle; }
     public int getDamage() { return damage; }
     public boolean isPlayerBullet() { return playerBullet; }
+    public boolean hasBeenGrazed() { return grazed; }
+    public void setGrazed(boolean grazed) { this.grazed = grazed; }
+    public int getBounces() { return bounces; }
+    public void addBounce() { bounces++; }
+    public Polygon getShotHitbox() { return getCoreHitbox(); }
 
     //setters
     public void setAngle(float angleDegrees) { this.angle = angleDegrees; }
 
+    @Override
     public void render(){
-        if (!active || batch == null || texture == null) return;
-        batch.draw(texture,
-            x, y,
+        render(this.batch);
+    }
+
+    @Override
+    public void render(SpriteBatch targetBatch){
+        if (!active || targetBatch == null) return;
+        TextureRegion region = this.spriteRegion;
+        if (region == null && this.texture != null) {
+            region = new TextureRegion(this.texture);
+        }
+        if (region == null) return;
+        // Texture is drawn pointing "up" at angle 90, so rotate by (angle - 90).
+        targetBatch.draw(region,
+            x - width / 2f, y - height / 2f,
             width / 2f, height / 2f,
             width, height,
             1f, 1f,
-            angle - 90f,
-            0, 0, texture.getWidth(), texture.getHeight(),
-            false, false);
+            angle - 90f);
     }
 
     public BulletType getBulletType() {

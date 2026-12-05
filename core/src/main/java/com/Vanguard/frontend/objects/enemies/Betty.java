@@ -14,7 +14,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 public class Betty extends Enemy {
     private static final float BULLET_SPEED = 500f;
     private static final int BULLET_DAMAGE = 10;
-    private int power = 50; //collision dmg btw not bullet
+    private static final int CONTACT_DAMAGE = 50; //collision dmg btw not bullet
 
 
     private void setCustomAttributes() {
@@ -28,7 +28,7 @@ public class Betty extends Enemy {
         super(150, 380, 60, 60, batch, texture, name, hp, 2500L);
         setCustomAttributes();
         rotationInit();
-        setPower(power);
+        setPower(CONTACT_DAMAGE);
     }
 
     //preset pattern
@@ -38,7 +38,7 @@ public class Betty extends Enemy {
         rotationInit();
         this.setEntityMovementPattern(new DiveAndBankMovement(120f, 270f, 1.0f, 90f, 1.0f));
         this.setShootingPattern(new AimedShot(BULLET_SPEED, BULLET_DAMAGE, target));
-        setPower(power);
+        setPower(CONTACT_DAMAGE);
     }
 
     //custom pattern AND position
@@ -46,7 +46,7 @@ public class Betty extends Enemy {
         super(x, y, 60, 60, batch, texture, name, hp, 2500L);
         setCustomAttributes();
         rotationInit();
-        setPower(power);
+        setPower(CONTACT_DAMAGE);
     }
 
     //preset pattern AND position
@@ -54,20 +54,17 @@ public class Betty extends Enemy {
         super(x, y, 72, 72, batch, texture, name, hp, 2500L);
         setCustomAttributes();
         rotationInit();
-        float num = (int)(Math.random() * 180) - 90; //randomize angle;
-        this.setEntityMovementPattern(new HoverPatrolMovement(40f, w - 76f, 160f, 1f, 2.5f)
+        this.setEntityMovementPattern(new HoverPatrolMovement(40f, w - 76f, 160f, 0.5f, 1.25f)
             .withFirstTarget(w / 2f, h - 150f)
-            .withLookTarget(target, 270f));
+            .withLookTarget(target, 270f)
+            .withYRange(200, 400));
         this.setShootingPattern(new AimedSpreadShot(BULLET_SPEED, 5, 40f, BULLET_DAMAGE, target));
-        setPower(power);
+        setPower(CONTACT_DAMAGE);
     }
 
     public void rotationInit() {
         setRotateToHeading(false, 90f);
     }
 
-    public void setPower(int power) {
-        this.power = power;
-    }
 
 }
