@@ -297,7 +297,7 @@ public class Player extends EntityShooter {
 
                     // FrontShot menembakkan segmen kotak ungu tua yang saling tumpang tindih
                     // sehingga membentuk 1 garis sinar Plasma utuh tanpa putus-putus
-                    FrontShot plasmaShot = new FrontShot(660f, (1 + (activeLvl / 4)) * BULLET_DAMAGE, PLASMA_SPRITE)
+                    FrontShot plasmaShot = new FrontShot(660f, (1 + (activeLvl / 4)) * BULLET_DAMAGE/4, PLASMA_SPRITE)
                         .withBulletMovement(new HomingBulletMovement(bulletManager.getEntities(), 660f, 380f, 3.5f));
                     plasmaShot.execute(originX - (beamWidth / 2f), originY - 6f, bulletManager, true);
 
@@ -323,7 +323,7 @@ public class Player extends EntityShooter {
             // 2. Missiles V-Formation (4 jalur: 2 kiri, 2 kanan) bersamaan dengan tombol Z
             if (missileLevel > 0 && lastMissile >= MISSILE_INTERVAL) {
                 lastMissile = 0f;
-                int missileDamage = (2 + missileLevel) * BULLET_DAMAGE;
+                int missileDamage = (2 + missileLevel) * BULLET_DAMAGE/2;
                 VMissileShot vShot = new VMissileShot(
                     homingMissileMode,
                     missileLevel,
@@ -486,9 +486,6 @@ public class Player extends EntityShooter {
     public void takeDamage(int damage, BulletManager bulletManager, List<GameObject> entities) {
         if (invulnerableTimer > 0f || hasActiveShield()) return;
         takeDamage(damage);
-        if (bulletManager != null && this.hp > 0) {
-            bulletManager.clearEnemyBullets(entities);
-        }
     }
 
     public void collectItem(Item item) {

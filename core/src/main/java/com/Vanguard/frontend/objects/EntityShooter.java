@@ -14,7 +14,6 @@ public abstract class EntityShooter extends GameObject {
     protected float muzzleDistance = 0f;
     protected float muzzleFacing = 270f; //for pngs facing down its 270
 
-
     //for rotation
     protected boolean rotateToHeading = false;
     protected float spriteFacing = 90f;

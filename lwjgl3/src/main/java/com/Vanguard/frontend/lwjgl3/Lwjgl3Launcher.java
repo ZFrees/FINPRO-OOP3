@@ -28,7 +28,7 @@ public class Lwjgl3Launcher {
         //// useful for testing performance, but can also be very stressful to some hardware.
         //// You may also need to configure GPU drivers to fully disable Vsync; this can cause screen tearing.
 
-        configuration.setWindowedMode(640, 480);
+        configuration.setWindowedMode(480, 720);
         // Logika game memakai ukuran jendela sebagai ukuran dunia (640x480), jadi jendela dikunci.
         configuration.setResizable(false);
         //// You can change these files; they are in lwjgl3/src/main/resources/ .

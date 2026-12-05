@@ -12,7 +12,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Betty extends Enemy {
-    private static final float BULLET_SPEED = 500f;
+    private static final float BULLET_SPEED = 700f;
     private static final int BULLET_DAMAGE = 10;
     private static final int CONTACT_DAMAGE = 50; //collision dmg btw not bullet
 

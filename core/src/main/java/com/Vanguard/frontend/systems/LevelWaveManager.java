@@ -23,10 +23,10 @@ import java.util.List;
 public class LevelWaveManager {
     // HP musuh (skala Djito)
     public static final int FIGHTER_HP = 50;
-    public static final int BETTY_HP = 250;
+    public static final int BETTY_HP = 500;
     public static final int BOUNCER_HP = 75;
     public static final int BUNKER_HP = Bunker.HP;   // 5x Fighter
-    public static final int HOMER_HP = 100;          // 2x Fighter
+    public static final int HOMER_HP = 200;
 
     private final List<GameObject> entities;
     private final BulletManager bulletManager;

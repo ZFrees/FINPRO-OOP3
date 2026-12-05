@@ -9,7 +9,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Fighter extends Enemy {
-    private static final float BULLET_SPEED = 500f;
+    private static final float BULLET_SPEED = 700f;
     private static final int BULLET_DAMAGE = 10;
     private static final int CONTACT_DAMAGE = 50; //collision dmg btw not bullet
 
@@ -24,7 +24,7 @@ public class Fighter extends Enemy {
     public Fighter(String name, int hp, SpriteBatch batch, Texture texture, GameObject target) {
         super(150, 380, 36, 36, batch, texture, name, hp, 500L);
         rotationInit();
-        this.setEntityMovementPattern(new DiveAndBankMovement(120f, 270f, 1.0f, 90f, 1.0f));
+        this.setEntityMovementPattern(new DiveAndBankMovement(80f, 270f, 1.0f, 90f, 1.0f));
         this.setShootingPattern(new AimedShot(BULLET_SPEED, BULLET_DAMAGE, target));
         setPower(CONTACT_DAMAGE);
     }
@@ -41,7 +41,7 @@ public class Fighter extends Enemy {
         super(x, y, 36, 36, batch, texture, name, hp, 500L);
         rotationInit();
         float num = (int)(Math.random() * 180) - 90; //randomize angle;
-        this.setEntityMovementPattern(new DiveAndBankMovement(400f, 270f, 0.5f, num, 1.0f));
+        this.setEntityMovementPattern(new DiveAndBankMovement(300f, 270f, 1f, num, 1.0f));
         this.setShootingPattern(new AimedShot(BULLET_SPEED, BULLET_DAMAGE, target));
         setPower(CONTACT_DAMAGE);
     }

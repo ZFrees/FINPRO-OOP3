@@ -12,7 +12,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Bouncer extends Enemy {
-    private static final float BULLET_SPEED = 600f;
+    private static final float BULLET_SPEED = 800f;
     private static final int BULLET_DAMAGE = 10;
     private static final int CONTACT_DAMAGE = 50;
 

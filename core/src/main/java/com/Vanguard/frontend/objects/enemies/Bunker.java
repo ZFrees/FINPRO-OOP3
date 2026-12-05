@@ -18,7 +18,7 @@ public class Bunker extends Enemy {
     private static final int BULLET_DAMAGE = FIGHTER_BULLET_DAMAGE * 3; // 30
     private static final int CONTACT_DAMAGE = FIGHTER_CONTACT_DAMAGE * 3; // 150
 
-    private static final float BULLET_SPEED = 300f;
+    private static final float BULLET_SPEED = 500f;
     private static final float FIRE_INTERVAL = 1f;                      // detik
     public static final String BULLET_SPRITE_KEY = "enemy_plasma";
 
