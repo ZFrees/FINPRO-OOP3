@@ -19,6 +19,8 @@ public class SpreadShot implements ShootingPattern {
     private BulletMovementPattern bulletMovementPattern;
     private GameObject target;
     private String spriteKey;
+    private boolean followRotation = false;
+    private float shooterRotation = 0f;
 
     public SpreadShot(float speed, int numBullets, float spreadAngleDegrees, int damage, float horizontalSpacing,
                       BulletMovementPattern bulletMovementPattern, GameObject target, String spriteKey) {
@@ -44,6 +46,16 @@ public class SpreadShot implements ShootingPattern {
         return this;
     }
 
+    public SpreadShot withFollowRotation(boolean follow) {
+        this.followRotation = follow;
+        return this;
+    }
+
+    public SpreadShot withBulletMovement(BulletMovementPattern pattern) {
+        this.bulletMovementPattern = pattern;
+        return this;
+    }
+
     public SpreadShot(float speed, int numBullets, float spreadAngleDegrees) {
         this(speed, numBullets, spreadAngleDegrees, 15, 0f, null, null, null);
     }
@@ -56,8 +68,18 @@ public class SpreadShot implements ShootingPattern {
         this(speed, numBullets, spreadAngleDegrees, damage, 0f, bulletMovementPattern, null, null);
     }
 
+    public SpreadShot(float speed, int numBullets, float spreadAngleDegrees, int damage,
+                      BulletMovementPattern bulletMovementPattern, String spriteKey) {
+        this(speed, numBullets, spreadAngleDegrees, damage, 0f, bulletMovementPattern, null, spriteKey);
+    }
+
     public SpreadShot(float speed, int numBullets, float spreadAngleDegrees, int damage, GameObject target, String spriteKey) {
         this(speed, numBullets, spreadAngleDegrees, damage, 0f, null, target, spriteKey);
+    }
+
+    @Override
+    public void setShooterRotation(float rotationDegrees) {
+        this.shooterRotation = rotationDegrees;
     }
 
     @Override
@@ -73,6 +95,7 @@ public class SpreadShot implements ShootingPattern {
             centerAngle = isPlayer ? 90f : 270f;
         }
         centerAngle += angleOffset;
+        if (followRotation) centerAngle += shooterRotation;
 
         float startAngle = centerAngle - (spreadAngleDegrees / 2f);
         float angleStep = (numBullets > 1) ? (spreadAngleDegrees / (numBullets - 1)) : 0;
@@ -96,7 +119,7 @@ public class SpreadShot implements ShootingPattern {
                 } else {
                     bullet = (spriteKey != null)
                         ? bulletManager.spawnEnemyBullet(spawnX, originY, vx, vy, bulletDamage, null, spriteKey)
-                        : bulletManager.spawnEnemyBullet(spawnX, originY, vx, vy, bulletDamage, null);
+                        : bulletManager.spawnEnemyBullet(spawnX, originY, vx, vy, bulletDamage, (BulletType) null);
                 }
 
                 if (bullet != null) {

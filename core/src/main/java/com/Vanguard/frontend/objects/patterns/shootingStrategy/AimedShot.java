@@ -2,20 +2,28 @@ package com.Vanguard.frontend.objects.patterns.shootingStrategy;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.bullets.Bullet;
+import com.Vanguard.frontend.objects.bullets.BulletType;
 import com.Vanguard.frontend.objects.patterns.ShootingPattern;
 import com.Vanguard.frontend.systems.BulletManager;
+import com.badlogic.gdx.math.MathUtils;
 
 public class AimedShot implements ShootingPattern {
     private float speed;
     private int damage;
     private GameObject target;
     private String spriteKey;
+    private float spreadDegrees = 0f;
 
     public AimedShot(float speed, int damage, GameObject target, String spriteKey) {
         this.speed = speed;
         this.damage = damage;
         this.target = target;
         this.spriteKey = spriteKey;
+    }
+
+    public AimedShot withSpread(float spreadDegrees) {
+        this.spreadDegrees = spreadDegrees;
+        return this;
     }
 
     public AimedShot(float speed, int damage, GameObject target) {
@@ -34,6 +42,7 @@ public class AimedShot implements ShootingPattern {
         } else {
             angleDeg = 270f; // no target: fire straight down
         }
+        angleDeg += MathUtils.random(-spreadDegrees, spreadDegrees);   // add this
 
         float angleRad = (float) Math.toRadians(angleDeg);
         float vx = (float) (speed * Math.cos(angleRad));
@@ -45,7 +54,7 @@ public class AimedShot implements ShootingPattern {
         } else {
             bullet = (spriteKey != null)
                 ? bulletManager.spawnEnemyBullet(originX, originY, vx, vy, damage, null, spriteKey)
-                : bulletManager.spawnEnemyBullet(originX, originY, vx, vy, damage, null);
+                : bulletManager.spawnEnemyBullet(originX, originY, vx, vy, damage, (BulletType) null);
         }
 
         if (bullet != null) {
@@ -62,4 +71,6 @@ public class AimedShot implements ShootingPattern {
     public void setTarget(GameObject target) { this.target = target; }
     public String getSpriteKey() { return spriteKey; }
     public void setSpriteKey(String spriteKey) { this.spriteKey = spriteKey; }
+    public float getSpreadDegrees() { return spreadDegrees; }
+    public void setSpreadDegrees(float spreadDegrees) { this.spreadDegrees = spreadDegrees; }
 }

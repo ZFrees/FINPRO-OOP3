@@ -10,82 +10,46 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Fighter extends Enemy {
     private static final float BULLET_SPEED = 500f;
-    private static final int BULLET_DAMAGE = 10;
-
-    private float shootTimer = 0f;
-    private float shootDelay = 0.3f;
-    private float shootInterval = 0.95f;
-    private int maxShots = 2;
-    private int shotsFired = 0;
-    private int power = 50; //collision dmg btw not bullet
+    private static final int BULLET_DAMAGE = 2;
+    private static final int CONTACT_DAMAGE = 50; //collision dmg btw not bullet
+    private static final String BULLET_SPRITE = "enemy_bullet_4";
 
     //custom pattern
     public Fighter(String name, int hp, SpriteBatch batch, Texture texture, GameObject target, ShootingPattern shootingPattern, EntityMovementPattern movementPattern) {
         super(150, 380, 36, 36, batch, texture, name, hp, 500L);
         rotationInit();
-        setPower(power);
+        setPower(CONTACT_DAMAGE);
     }
 
     //preset pattern
     public Fighter(String name, int hp, SpriteBatch batch, Texture texture, GameObject target) {
         super(150, 380, 36, 36, batch, texture, name, hp, 500L);
         rotationInit();
-        this.setEntityMovementPattern(new DiveAndBankMovement(120f, 270f, 1.0f, 90f, 1.0f));
-        this.setShootingPattern(new AimedShot(BULLET_SPEED, BULLET_DAMAGE, target));
-        setPower(power);
+        this.setEntityMovementPattern(new DiveAndBankMovement(80f, 270f, 1.0f, 90f, 1.0f));
+        this.setShootingPattern(new AimedShot(BULLET_SPEED, BULLET_DAMAGE, target, BULLET_SPRITE));
+        setPower(CONTACT_DAMAGE);
     }
 
     //custom pattern AND position
     public Fighter(float x, float y, String name, int hp, SpriteBatch batch, Texture texture, GameObject target, ShootingPattern shootingPattern, EntityMovementPattern movementPattern) {
         super(x, y, 36, 36, batch, texture, name, hp, 500L);
         rotationInit();
-        setPower(power);
+        setPower(CONTACT_DAMAGE);
     }
 
     //preset pattern AND position
     public Fighter(float x, float y, String name, int hp, SpriteBatch batch, Texture texture, GameObject target) {
         super(x, y, 36, 36, batch, texture, name, hp, 500L);
         rotationInit();
-        this.setEntityMovementPattern(new DiveAndBankMovement(100f, 270f, 0.5f, 90f, 1.0f));
-        this.setShootingPattern(new AimedShot(BULLET_SPEED, BULLET_DAMAGE, target));
-        setPower(power);
+        float num = (int)(Math.random() * 180) - 90; //randomize angle;
+        this.setEntityMovementPattern(new DiveAndBankMovement(300f, 270f, 1f, num, 1.0f));
+        this.setShootingPattern(new AimedShot(BULLET_SPEED, BULLET_DAMAGE, target, BULLET_SPRITE));
+        setPower(CONTACT_DAMAGE);
     }
 
     public void rotationInit() {
         setRotateToHeading(true, 90f);
     }
 
-    public boolean canShoot(float delta) {
-        shootTimer += delta;
-        if (shotsFired == 0) {
-            if (shootTimer >= shootDelay) {
-                shotsFired++;
-                shootTimer = 0f;
-                return true;
-            }
-        } else if (shotsFired < maxShots) {
-            if (shootTimer >= shootInterval) {
-                shotsFired++;
-                shootTimer = 0f;
-                return true;
-            }
-        }
-        return false;
-    }
 
-    public void setShootTiming(float shootDelay, float shootInterval, int maxShots) {
-        this.shootDelay = shootDelay;
-        this.shootInterval = shootInterval;
-        this.maxShots = maxShots;
-    }
-
-    public void setPower(int power) {
-        this.power = power;
-    }
-
-    public int getShotsFired() { return shotsFired; }
-    public float getShootTimer() { return shootTimer; }
-    public float getShootDelay() { return shootDelay; }
-    public float getShootInterval() { return shootInterval; }
-    public int getMaxShots() { return maxShots; }
 }

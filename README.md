@@ -1,33 +1,94 @@
-# FINPRO OOP
+# GALACTIC VANGUARD
 
-A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
+**Vertical Shoot 'Em Up (SHMUP) Game — Kelompok OOP 3**
 
-This project was generated with a template including simple application launchers and an `ApplicationAdapter` extension that draws libGDX logo.
+## 1. Deskripsi Game
 
-## Platforms
+Galactic Vanguard merupakan game bergenre Vertical Shoot 'Em Up (SHMUP) atau game tembak-tembakan pesawat. Game ini mengusung konsep "tembak semua yang bergerak dan hindari semua yang mendekat".
 
-- `core`: Main module with the application logic shared by all platforms.
-- `lwjgl3`: Primary desktop platform using LWJGL3; was called 'desktop' in older docs.
+Kamera menghadap ke bawah dengan pesawat pemain berada di bagian bawah layar, sementara musuh muncul dari atas dan bergerak ke bawah. Pemain berfokus mengendalikan pergerakan pesawat untuk menghindari serangan musuh dan bertahan selama permainan.
 
-## Gradle
+## 2. Fitur dan Sistem Permainan
 
-This project uses [Gradle](https://gradle.org/) to manage dependencies.
-The Gradle wrapper was included, so you can run Gradle tasks using `gradlew.bat` or `./gradlew` commands.
-Useful Gradle tasks and flags:
+### Frontend
 
-- `--continue`: when using this flag, errors will not stop the tasks from running.
-- `--daemon`: thanks to this flag, Gradle daemon will be used to run chosen tasks.
-- `--offline`: when using this flag, cached dependency archives will be used.
-- `--refresh-dependencies`: this flag forces validation of all dependencies. Useful for snapshot versions.
-- `build`: builds sources and archives of every project.
-- `cleanEclipse`: removes Eclipse project data.
-- `cleanIdea`: removes IntelliJ project data.
-- `clean`: removes `build` folders, which store compiled classes and built archives.
-- `eclipse`: generates Eclipse project data.
-- `idea`: generates IntelliJ project data.
-- `lwjgl3:jar`: builds application's runnable jar, which can be found at `lwjgl3/build/libs`.
-- `lwjgl3:run`: starts the application.
-- `test`: runs unit tests (if any).
+- Animasi karakter dan pola tembakan (Bullet).
+- Animasi karakter ketika terkena tembakan dan tabrakan (Collision).
+- Sistem item setelah mengalahkan musuh. Setiap kategori item memberikan pola tembakan yang berbeda.
+- Formasi musuh ketika memasuki layar.
+- Enemy Logic, yaitu interaksi dan perilaku musuh terhadap pemain.
+- Game Map.
+- User Interface yang menampilkan jumlah nyawa, skor, dan jenis peluru.
+- Tampilan hasil skor akhir permainan.
+- Background Music dan Sound Effects (SFX).
 
-Note that most tasks that are not specific to a single project can be run with `name:` prefix, where the `name` should be replaced with the ID of a specific project.
-For example, `core:clean` removes `build` folder only from the `core` project.
+### Backend
+
+- Perhitungan total skor pemain.
+- Pengelolaan hasil skor akhir permainan.
+
+## 3. Special Weapons dan Upgrade
+
+Galactic Vanguard tidak menggunakan sistem bomb konvensional, tetapi menyediakan beberapa jenis Special Weapons yang dapat diperoleh dan ditingkatkan oleh pemain.
+
+Pada setiap akhir stage, pemain diberikan pilihan Special Weapons dengan jumlah pilihan terbatas. Sistem ini mendorong pemain untuk menentukan gaya bermain, baik berfokus pada satu jenis senjata maupun menggunakan kombinasi beberapa kemampuan.
+
+Selain itu, pemain juga dapat memilih berbagai upgrade pada setiap akhir stage, seperti:
+
+- Peningkatan statistik pemain.
+- Peningkatan atribut tertentu.
+- Perubahan kemampuan yang dapat memengaruhi gaya bermain.
+
+## 4. Variasi Pesawat (Ship Variants)
+
+Galactic Vanguard menyediakan beberapa varian pesawat yang dapat dipilih pemain pada awal permainan. Setiap pesawat memiliki atribut unik yang memberikan pengalaman dan gaya bermain berbeda.
+
+## 5. Penerapan Design Pattern
+
+Proyek Galactic Vanguard menerapkan beberapa Design Pattern dalam pengembangan sistem permainan.
+
+| Design Pattern | Penerapan |
+|---|---|
+| Game Loop | Mengatur proses utama permainan, rendering, dan updating. |
+| Singleton | Mengelola Asset Manager dan Audio Manager. |
+| Strategy | Mengatur pola pergerakan dan serangan musuh, pemain, serta Boss Phases. |
+| Factory Method | Membuat variasi Enemy, Item, dan Bullet. |
+| Object Pool | Mengelola penggunaan ulang objek Enemy dan Bullet agar lebih efisien. |
+| Command | Mengelola Special Weapons pemain, input pemain, dan sistem Upgrade. |
+| Observer | Menyinkronkan UI, Game State, dan Boss Phases. |
+
+## 6. Pembagian Tugas Kelompok
+
+| Anggota | Tanggung Jawab |
+|---|---|
+| Benedict Jaysen Riofo Panjaitan | Item Logic dan Shooting Pattern |
+| Dayson Marshal Sitorus | Backend, User Interface, dan Hasil Skor Akhir Game |
+| Vikko Adibratha | Animasi dan Player Logic |
+| Yohanes Christopher Hardjito | Enemy Logic, AI, Special Weapons, dan Upgrades |
+
+## 7. Teknologi yang Digunakan
+
+- Java
+- LibGDX
+- Gradle
+- IntelliJ IDEA
+- Git dan GitHub
+
+## 8. Repository
+
+**GitHub Repository:**
+
+https://github.com/ZFrees/FINPRO-OOP3
+
+## 9. Tim Pengembang
+
+**Kelompok OOP 3**
+
+1. Benedict Jaysen Riofo Panjaitan
+2. Dayson Marshal Sitorus
+3. Vikko Adibratha
+4. Yohanes Christopher Hardjito
+
+---
+
+*Galactic Vanguard — Final Project Pemrograman Berorientasi Objek.*

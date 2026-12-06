@@ -1,57 +1,61 @@
 package com.Vanguard.frontend.objects.patterns.itemStrategy;
 
 import com.Vanguard.frontend.objects.GameObject;
+import com.Vanguard.frontend.objects.Player;
 
 public class MagneticHomingMovement implements ItemMovementPattern {
-    private GameObject player;
-    private float triggerRadius;
-    private float magnetSpeed;
-    private float defaultFallSpeed;
+    private final Player target;
+    private final float triggerRadius;
+    private final float initialFallSpeed;
+    private final float maxSpeed;
+    private final float acceleration;
+    private float currentSpeed;
+    private boolean magnetized = false;
 
-    public MagneticHomingMovement(GameObject player, float triggerRadius, float magnetSpeed, float defaultFallSpeed) {
-        this.player = player;
+    public MagneticHomingMovement(Player target, float triggerRadius, float initialFallSpeed, float maxSpeed, float acceleration) {
+        this.target = target;
         this.triggerRadius = triggerRadius;
-        this.magnetSpeed = magnetSpeed;
-        this.defaultFallSpeed = defaultFallSpeed;
+        this.initialFallSpeed = initialFallSpeed;
+        this.maxSpeed = maxSpeed;
+        this.acceleration = acceleration;
+        this.currentSpeed = initialFallSpeed;
     }
 
-    public MagneticHomingMovement(GameObject player, float triggerRadius, float magnetSpeed) {
-        this(player, triggerRadius, magnetSpeed, 40f);
+    public MagneticHomingMovement(Player target, float triggerRadius, float maxSpeed) {
+        this(target, triggerRadius, 50f, maxSpeed, 7f);
     }
 
     @Override
     public void move(GameObject item, float delta) {
-        if (item == null) return;
+        if (item == null || target == null || target.isDestroyed()) return;
 
-        if (player != null && !player.isDestroyed()) {
-            float itemCenterX = item.getX() + item.getWidth() / 2f;
-            float itemCenterY = item.getY() + item.getHeight() / 2f;
-            float playerCenterX = player.getX() + player.getWidth() / 2f;
-            float playerCenterY = player.getY() + player.getHeight() / 2f;
+        float ix = item.getX() + item.getWidth() / 2f;
+        float iy = item.getY() + item.getHeight() / 2f;
+        float px = target.getX() + target.getWidth() / 2f;
+        float py = target.getY() + target.getHeight() / 2f;
 
-            float dx = playerCenterX - itemCenterX;
-            float dy = playerCenterY - itemCenterY;
-            float distSq = dx * dx + dy * dy;
+        float dx = px - ix;
+        float dy = py - iy;
+        float dist = (float) Math.hypot(dx, dy);
 
-            if (distSq <= triggerRadius * triggerRadius) {
-                float dist = (float) Math.sqrt(distSq);
-                if (dist > 1f) {
-                    item.setX(item.getX() + (dx / dist) * magnetSpeed * delta);
-                    item.setY(item.getY() + (dy / dist) * magnetSpeed * delta);
-                }
-                return;
-            }
+        boolean boostMagnet = target.isBoostActive();
+        if (!magnetized && (boostMagnet || dist <= triggerRadius)) {
+            magnetized = true;
+            currentSpeed = Math.max(currentSpeed, boostMagnet ? 280f : 140f);
         }
 
-        item.setY(item.getY() - defaultFallSpeed * delta);
+        if (magnetized && dist > 0.001f) {
+            float effectiveMaxSpeed = boostMagnet ? Math.max(maxSpeed, 480f) : maxSpeed;
+            float effectiveAccel = boostMagnet ? acceleration * 1.6f : acceleration;
+            currentSpeed = Math.min(effectiveMaxSpeed, currentSpeed + effectiveAccel * 60f * delta);
+            item.setX(item.getX() + (dx / dist) * currentSpeed * delta);
+            item.setY(item.getY() + (dy / dist) * currentSpeed * delta);
+        } else {
+            item.setY(item.getY() - initialFallSpeed * delta);
+        }
     }
 
-    public GameObject getPlayer() { return player; }
-    public void setPlayer(GameObject player) { this.player = player; }
-    public float getTriggerRadius() { return triggerRadius; }
-    public void setTriggerRadius(float triggerRadius) { this.triggerRadius = triggerRadius; }
-    public float getMagnetSpeed() { return magnetSpeed; }
-    public void setMagnetSpeed(float magnetSpeed) { this.magnetSpeed = magnetSpeed; }
-    public float getDefaultFallSpeed() { return defaultFallSpeed; }
-    public void setDefaultFallSpeed(float defaultFallSpeed) { this.defaultFallSpeed = defaultFallSpeed; }
+    public boolean isMagnetized() {
+        return magnetized;
+    }
 }
