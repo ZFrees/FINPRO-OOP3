@@ -4,15 +4,12 @@ import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.Player.PowerUpAbility;
 import com.Vanguard.frontend.observers.GameObserver;
 import com.Vanguard.frontend.systems.AssetManager;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
-import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Align;
 
@@ -20,15 +17,13 @@ import java.util.List;
 
 /**
  * HUD Gameplay (640x480 UiSpace):
- * - Pojok kiri atas: SCORE dengan font 236_Smudger LET.ttf
+ * - Pojok kiri atas: SCORE
  * - Pojok kanan bawah:
  *   * Kotak ikon ability dengan animasi roulette acak 5 ikon ala Mario Kart
  *   * 7 Heart (HP) di baris atas sebelah kiri kotak ikon
  *   * 5 Star (kuota ability) di baris bawah sebelah kiri kotak ikon
  */
 public class GameplayHud implements GameObserver {
-
-    private static final String FONT_PATH = "236_Smudger LET.ttf";
 
     private static final float MARGIN_LEFT = 16f;
     private static final float MARGIN_TOP = 16f;
@@ -67,36 +62,17 @@ public class GameplayHud implements GameObserver {
     private int rouletteIndex = 0;
 
     public GameplayHud() {
-        this.scoreFont = loadCustomFont(FONT_PATH, 16, 1.5f);
-        this.levelFont = loadCustomFont(FONT_PATH, 10, 1.0f);
+        this.scoreFont = new BitmapFont();
+        this.scoreFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+
+        this.levelFont = new BitmapFont();
+        this.levelFont.getData().setScale(0.75f);
+        this.levelFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
 
         applyNearestFilter("heart_active");
         applyNearestFilter("heart_inactive");
         applyNearestFilter("star_active");
         applyNearestFilter("star_inactive");
-    }
-
-    private BitmapFont loadCustomFont(String internalPath, int size, float borderWidth) {
-        try {
-            if (Gdx.files != null && Gdx.files.internal(internalPath).exists()) {
-                FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.internal(internalPath));
-                FreeTypeFontParameter param = new FreeTypeFontParameter();
-                param.size = size;
-                param.color = Color.WHITE;
-                param.borderWidth = borderWidth;
-                param.borderColor = new Color(0.05f, 0.08f, 0.14f, 0.95f);
-                param.minFilter = Texture.TextureFilter.Linear;
-                param.magFilter = Texture.TextureFilter.Linear;
-
-                BitmapFont generated = generator.generateFont(param);
-                generator.dispose();
-                return generated;
-            }
-        } catch (Exception ignored) {
-        }
-        BitmapFont fallback = new BitmapFont();
-        fallback.getData().setScale(size / 14f);
-        return fallback;
     }
 
     private void applyNearestFilter(String key) {
@@ -189,11 +165,11 @@ public class GameplayHud implements GameObserver {
     private void renderScoreTopLeft(long score) {
         float topY = UiSpace.HEIGHT - MARGIN_TOP;
 
-        scoreFont.getData().setScale(0.75f);
+        scoreFont.getData().setScale(0.85f);
         scoreFont.setColor(0.45f, 0.92f, 1f, 1f);
         scoreFont.draw(batch, "SCORE", MARGIN_LEFT, topY);
 
-        scoreFont.getData().setScale(1.0f);
+        scoreFont.getData().setScale(1.15f);
         scoreFont.setColor(Color.WHITE);
         String formattedPoints = String.format("%08d", Math.max(0L, score));
         scoreFont.draw(batch, formattedPoints, MARGIN_LEFT, topY - 16f);

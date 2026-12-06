@@ -15,7 +15,6 @@ import com.Vanguard.frontend.objects.specials.MissileWeapon;
 import com.Vanguard.frontend.objects.specials.Shield;
 import com.Vanguard.frontend.objects.specials.SlowMotion;
 import com.Vanguard.frontend.objects.specials.SpecialAttack;
-import com.Vanguard.frontend.objects.specials.SpecialUpgrade;
 import com.Vanguard.frontend.objects.specials.SpecialWeapon;
 import com.Vanguard.frontend.objects.specials.WingmanSupport;
 import com.Vanguard.frontend.observers.GameObserver;
@@ -494,43 +493,9 @@ public class Player extends EntityShooter {
         return null;
     }
 
-    public int getSpecialLevel(SpecialUpgrade which) {
-        return switch (which) {
-            case BOMB -> getAbilityLevel(PowerUpAbility.ROCKET);
-            case MISSILE -> getAbilityLevel(PowerUpAbility.MISSILE);
-            case SHIELD -> getAbilityLevel(PowerUpAbility.SHIELD);
-            case SLOW_MOTION -> getAbilityLevel(PowerUpAbility.SLOW_MOTION);
-            case WINGMAN -> getAbilityLevel(PowerUpAbility.WINGMAN_SUPPORT);
-        };
-    }
-
-    public void setSpecialLevel(SpecialUpgrade which, int level) {
-        int lvl = MathUtils.clamp(level, 1, SpecialUpgrade.MAX_LEVEL);
-        switch (which) {
-            case BOMB -> setAbilityLevel(PowerUpAbility.ROCKET, lvl);
-            case MISSILE -> setAbilityLevel(PowerUpAbility.MISSILE, lvl);
-            case SHIELD -> setAbilityLevel(PowerUpAbility.SHIELD, lvl);
-            case SLOW_MOTION -> setAbilityLevel(PowerUpAbility.SLOW_MOTION, lvl);
-            case WINGMAN -> setAbilityLevel(PowerUpAbility.WINGMAN_SUPPORT, lvl);
-        }
-    }
-
-    public boolean isSpecialMaxed(SpecialUpgrade which) {
-        return getSpecialLevel(which) >= SpecialUpgrade.MAX_LEVEL;
-    }
-
     /** Menaikkan satu level; false jika sudah level maksimal (3). */
-    public boolean upgradeSpecial(SpecialUpgrade which) {
-        if (which == null || isSpecialMaxed(which)) return false;
-        setSpecialLevel(which, getSpecialLevel(which) + 1);
-        return true;
-    }
 
     /** True jika masih ada special weapon yang belum level maksimal. */
-    public boolean hasUpgradableSpecial() {
-        for (SpecialUpgrade u : SpecialUpgrade.values()) if (!isSpecialMaxed(u)) return true;
-        return false;
-    }
 
     public List<PowerUpAbility> getQueuedPowerUps() {
         return Collections.unmodifiableList(new ArrayList<>(powerUpQueue));

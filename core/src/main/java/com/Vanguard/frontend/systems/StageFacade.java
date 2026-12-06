@@ -23,9 +23,7 @@ import com.Vanguard.frontend.observers.GameObserver;
 import com.Vanguard.frontend.states.BossWaveState;
 import com.Vanguard.frontend.states.EnemyWaveState;
 import com.Vanguard.frontend.states.WaveState;
-import com.Vanguard.frontend.states.ShopState;
 import com.Vanguard.frontend.states.StageClearState;
-import com.Vanguard.frontend.objects.specials.SpecialUpgrade;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Texture;
@@ -78,11 +76,6 @@ public class StageFacade {
 
     public void update(float delta) {
         updateBackgroundFade(delta);
-        if (isShopping()) {
-            updateShop(delta);
-            return;
-        }
-        shopPrepared = false;
         float width = getPlayfieldWidth();
         float height = getPlayfieldHeight();
 
@@ -212,42 +205,6 @@ public class StageFacade {
         return box;
     }
 
-    // ====================================================
-    // Sesi belanja
-    // ====================================================
-
-    private boolean shopPrepared = false;
-
-    public boolean isShopping() {
-        return waveManager.getCurrentState() instanceof ShopState;
-    }
-
-    public boolean isShopOpen() {
-        return isShopping() && backgroundFade <= 0.02f;
-    }
-
-    private void updateShop(float delta) {
-        if (!shopPrepared) {
-            shopPrepared = true;
-            for (GameObject entity : entities) {
-                if (entity instanceof Enemy enemy) enemy.destroy();
-            }
-            entities.removeIf(e -> e instanceof Enemy);
-            waveManager.getEnemies().clear();
-            specials.clear();
-            player.clearActiveAbilityAttacks();
-            bulletManager.clearPlayerBullets();
-        }
-        bulletManager.clearEnemyBullets();
-        bulletManager.updateEffects(delta);
-    }
-
-    public void completeShop(SpecialUpgrade choice) {
-        if (waveManager.getCurrentState() instanceof ShopState shop) {
-            shop.choose(waveManager, choice);
-        }
-    }
-
     public boolean isStageClear() {
         return waveManager.getCurrentState() instanceof StageClearState;
     }
@@ -283,9 +240,6 @@ public class StageFacade {
             data.currentWave = waveState.getCurrentWave();
             data.spawnedInWave = waveState.getSpawnedInWave();
             data.waveSpawnTimer = waveState.getSpawnTimer();
-        } else if (waveManager.getCurrentState() instanceof ShopState shopState) {
-            data.waveState = "SHOP";
-            data.stage = shopState.getNextStage();
         } else {
             data.waveState = "BOSS";
             if (waveManager.getCurrentState() instanceof BossWaveState bossState) {
@@ -376,10 +330,7 @@ public class StageFacade {
             }
         }
 
-        if ("SHOP".equals(data.waveState)) {
-            lastStageNumber = Math.max(1, data.stage - 1);
-            waveManager.setState(new ShopState(Math.max(2, data.stage)));
-        } else if ("BOSS".equals(data.waveState) && restoredBoss != null) {
+        if ("BOSS".equals(data.waveState) && restoredBoss != null) {
             waveManager.setState(new BossWaveState(Math.max(1, data.stage), restoredBoss));
         } else if ("BOSS".equals(data.waveState)) {
             waveManager.setState(new BossWaveState(Math.max(1, data.stage)));
@@ -521,8 +472,7 @@ public class StageFacade {
         }
 
         boolean changing = !wanted.equals(displayedMapKey);
-        boolean leaving = isShopping()
-            || (waveManager.getCurrentState() instanceof BossWaveState b && b.isLeavingStage());
+        boolean leaving = (waveManager.getCurrentState() instanceof BossWaveState b && b.isLeavingStage());
 
         if (changing || leaving) {
             backgroundFade = Math.max(0f, backgroundFade - delta / BACKGROUND_FADE_OUT_TIME);
