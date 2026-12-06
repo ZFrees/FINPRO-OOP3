@@ -5,7 +5,7 @@ import com.Vanguard.frontend.objects.bosses.SkyFortress;
 import com.Vanguard.frontend.systems.LevelWaveManager;
 
 public class BossWaveState implements WaveState {
-    public static final int FINAL_STAGE = 4;
+    public static final int FINAL_STAGE = 5;
     private static final float OUTRO_DELAY = 3f;   // seconds between boss death and the next state
 
     private final int stage;
