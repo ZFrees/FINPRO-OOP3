@@ -428,6 +428,8 @@ public class AssetManager {
         registerStaticTexture("Time_Icon", "UI/GamePlay/Time.png");
         registerStaticTexture("Shield_Icon", "UI/GamePlay/Shield.png");
         registerStaticTexture("Plane_Icon", "UI/GamePlay/Plane.png");
+        registerStaticTexture("Rocket_Icon", "UI/GamePlay/Rocket.png");
+        registerStaticTexture("Missile_Icon", "UI/GamePlay/Missile.png");
 
         // --- Peluru Enemy (EnemyBullet1..7) ---
         for (int i = 1; i <= 10; i++) {

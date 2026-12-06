@@ -1,9 +1,9 @@
 package com.Vanguard.frontend;
 
 import com.Vanguard.frontend.UI.*;
+import com.Vanguard.frontend.objects.specials.SpecialUpgrade;
 import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.items.ItemType;
-import com.Vanguard.frontend.objects.specials.SpecialUpgrade;
 import com.Vanguard.frontend.systems.AssetManager;
 import com.Vanguard.frontend.systems.AudioManager;
 import com.Vanguard.frontend.systems.GameSaveData;
@@ -40,8 +40,8 @@ public class Main extends ApplicationAdapter {
     private PauseMenu pauseMenu;
     private SettingsMenu settingsMenu;
     private GameplayHud gameplayHud;
-    private EndOverlay endOverlay;
     private ShopMenu shopMenu;
+    private EndOverlay endOverlay;
     private ScoreApi scoreApi;
 
     private Phase phase = Phase.MENU;
@@ -66,8 +66,8 @@ public class Main extends ApplicationAdapter {
         pauseMenu = new PauseMenu();
         settingsMenu = new SettingsMenu();
         gameplayHud = new GameplayHud();
-        endOverlay = new EndOverlay();
         shopMenu = new ShopMenu();
+        endOverlay = new EndOverlay();
 
         // Hanya untuk mengetik nama pemain di menu utama.
         Gdx.input.setInputProcessor(new InputAdapter() {
@@ -190,7 +190,7 @@ public class Main extends ApplicationAdapter {
             return;
         }
 
-        if (!stage.isShopping()) handleDebugKeys();
+        handleControlKeys();
 
         stage.update(delta);
         stage.render(batch, shapeRenderer);
@@ -198,10 +198,14 @@ public class Main extends ApplicationAdapter {
         gameplayHud.update(delta, stage.getPlayer());
         gameplayHud.render(stage.getPlayer());
 
-        // Sesi belanja: latar sudah gelap, player memilih satu special weapon untuk ditingkatkan.
+        // Sesi belanja: muncul setelah layar hitam; pilihan player memulai stage berikutnya
         if (stage.isShopOpen()) {
-            SpecialUpgrade picked = shopMenu.render(stage.getPlayer());
-            if (picked != null) stage.completeShop(picked);
+            if (!stage.getPlayer().hasUpgradableSpecial()) {
+                stage.completeShop(null);   // semua special sudah level 3: langsung lanjut
+            } else {
+                SpecialUpgrade choice = shopMenu.render(stage.getPlayer());
+                if (choice != null) stage.completeShop(choice);
+            }
         }
 
         if (stage.isGameOver() || stage.isStageClear()) {
@@ -210,79 +214,13 @@ public class Main extends ApplicationAdapter {
     }
 
     /** Tombol uji dari branch merged. */
-    private void handleDebugKeys() {
-        if (Gdx.input.isKeyJustPressed(Input.Keys.E)) {
-            stage.getPlayer().setPower(stage.getPlayer().getPower() + 1);
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.Q)) {
-            stage.getPlayer().setPower(stage.getPlayer().getPower() - 1);
-        }
+    /** Tombol di luar Player.input(): ganti tembakan (C) dan ganti special (V). */
+    private void handleControlKeys() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.C)) {
             stage.getPlayer().switchWeapon();
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.V)) {
             stage.getPlayer().switchSpecial();
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F)) {
-            stage.getWaveManager().spawnFighterAtRandomTop();
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.B)) {
-            stage.getWaveManager().spawnBouncerAtTopCorner();
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.U)) stage.getWaveManager().spawnInterceptorAtRandomTop();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.G)) stage.getWaveManager().spawnGunshipAtRandomTop();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.T)) stage.getWaveManager().spawnTankAtRandomTop();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.M)) stage.getWaveManager().spawnCruiserAtRandomTop();
-        if (Gdx.input.isKeyJustPressed(Input.Keys.H)) {
-            stage.getWaveManager().spawnHomerAtRandomTop();
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.N)) {
-            stage.getWaveManager().spawnBunkerAtRandomTop();
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.O)) {
-            stage.getWaveManager().spawnOverlord();
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
-            stage.getWaveManager().spawnDreadnought();   // P = boss Dreadnought (Stage 2)
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
-            stage.getWaveManager().spawnAethelgard();    // Y = boss Aethelgard (Stage 3)
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_6)) {
-            stage.getWaveManager().spawnSkyFortress();    // 6 = boss SkyFortress (Stage 4)
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_7)) {
-            stage.getWaveManager().spawnLostVanguard();    // 7 = boss LostVanguard (Stage 5)
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
-            stage.spawnItem(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f, ItemType.SHOTPATT);
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_1)) {
-            stage.spawnItem(200f, 430f, ItemType.BULLET_VULCAN);
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_2)) {
-            stage.spawnItemBox(320f, 430f, true);
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_3)) {
-            stage.spawnItem(400f, 430f, ItemType.POWERUP);
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_4)) {
-            stage.spawnItem(260f, 430f, ItemType.FAIRY);
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_5)) {
-            stage.spawnItem(300f, 430f, ItemType.BOOST);
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.J)) {
-            int next = (stage.getPlayer().getAbilityLevel(Player.PowerUpAbility.SLOW_MOTION) % 3) + 1;
-            stage.getPlayer().setAbilityLevel(Player.PowerUpAbility.SLOW_MOTION, next);
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.K)) {
-            int next = (stage.getPlayer().getAbilityLevel(Player.PowerUpAbility.SHIELD) % 3) + 1;
-            stage.getPlayer().setAbilityLevel(Player.PowerUpAbility.SHIELD, next);
-        }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.L)) {
-            int next = (stage.getPlayer().getAbilityLevel(Player.PowerUpAbility.WINGMAN_SUPPORT) % 3) + 1;
-            stage.getPlayer().setAbilityLevel(Player.PowerUpAbility.WINGMAN_SUPPORT, next);
         }
     }
 
@@ -363,9 +301,9 @@ public class Main extends ApplicationAdapter {
         pauseMenu.dispose();
         settingsMenu.dispose();
         endOverlay.dispose();
-        shopMenu.dispose();
 
         if (gameplayHud != null) gameplayHud.dispose();
+        if (shopMenu != null) shopMenu.dispose();
 
         ObjectFactory.dispose();
         AssetManager.getInstance().dispose();

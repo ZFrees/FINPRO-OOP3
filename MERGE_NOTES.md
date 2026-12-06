@@ -184,14 +184,15 @@ Stage 3 + boss Aethelgard + latar satu per stage dengan fade ke hitam (lihat bag
 - Missile: level 1 = 100 misil / jendela 10 s, level 2 = 300 / 15 s, level 3 = 300 / 15 s + homing ke musuh terdekat di layar.
 - Level bawaan sementara 3 (BombWeapon.DEFAULT_LEVEL, MissileWeapon.DEFAULT_LEVEL); ubah lewat setLevel(1..3).
 
----
+## Merge Jaysen1 + Djito1 + sesi belanja
+- Jaysen1 (diambil): lima ability (Shield, Slow Motion, Wingman, Rocket/Bomb, Missile) sebagai power-up Shift; HP player 7, kuota power-up 5, damage tembakan player naik (Vulcan x2, Straight x3, Plasma /2); konversi peluru jadi poin hanya saat Shield/Slow Motion baru aktif; magnet Item berhenti saat kuota penuh; HUD ikon Rocket/Missile.
+- Djito1 (diambil): Gunship burst 4 (bukan 8). Tombol debug N/Y Djito diabaikan (tetap 6 = SkyFortress, 7 = LostVanguard). UI Settings/Slider Djito tidak dipakai.
+- Zip Jaysen1 tidak lengkap: ShopState dan SpecialUpgrade dipanggil tetapi tidak ada. Ditulis ulang di sini: `states/ShopState`, `objects/specials/SpecialUpgrade`, `UI/ShopMenu` (aset UI/Shop dari Shop_Assets.zip).
+- Alur: boss stage 1-4 kalah -> latar menggelap sampai hitam -> musuh dan peluru musuh dihapus -> toko (pilih 1 dari 5 special untuk naik satu level; yang sudah level 3 tidak bisa dipilih; bila semua level 3 toko dilewati) -> stage berikutnya muncul perlahan dari hitam. Stage 5 (final) langsung ke StageClear.
+- Kontrol toko: mouse, tombol 1-5, atau panah atas/bawah + Enter/Spasi.
+- Level bawaan kelima special sekarang 1 (BombWeapon/MissileWeapon.DEFAULT_LEVEL = 1).
+- Save saat toko disimpan sebagai waveState "SHOP" (Jaysen1).
 
-# Sesi belanja antar-stage + special weapon mulai dari level 1
+- Build: GameplayHud (Jaysen) memakai FreeType; ditambahkan gdx-freetype (core) dan gdx-freetype-platform natives-desktop (lwjgl3). Berkas font .ttf tidak ada di zip, jadi HUD memakai font bawaan libGDX.
 
-- **Level awal**: Bom dan Misil kini mulai dari level 1 (`DEFAULT_LEVEL = 1`; sebelumnya 3 untuk pengujian). Perisai, Waktu (SlowMotion), dan Pesawat Bantu (Wingman) sudah mulai dari level 1.
-- **Alur**: boss kalah -> latar menggelap -> `ShopState` (dunia dibeku, semua peluru musuh dihapus tanpa jadi item, sisa musuh dan special yang terbang dibersihkan) -> menu belanja (`UI/ShopMenu`) -> player memilih satu special weapon, naik satu level -> latar kembali terang dan stage berikutnya dimulai. Sesi belanja muncul setelah boss stage 1-4 (setelah boss stage 5 tetap Stage Clear).
-- **Level maksimal 3**: special yang sudah level 3 tampil redup bertuliskan MAX dan tidak bisa dipilih. Bila kelima special sudah level 3, sesi belanja dilewati.
-- **Pilihan**: klik tombol atau tekan angka 1-5 (Bom, Misil, Perisai, Waktu, Pesawat Bantu). Tombol memakai `assets/UI/Shop/Button_*.png` (dikecilkan dari Shop_Assets.zip ke lebar 640 px).
-- **Save/Load**: level Bom dan Misil kini ikut disimpan (`Player.State.bombLevel/missileWeaponLevel`); menyimpan saat belanja (`waveState = "SHOP"`) memulihkan sesi belanja. Save lama tetap terbaca (level dianggap 1).
-- Restart/`resetGame()` mengembalikan semua level special ke 1. Tombol debug J/K/L tetap bisa mengubah level ability; tombol debug dimatikan selama belanja.
-- Diverifikasi: seluruh `core` dikompilasi tanpa error terhadap libGDX 1.13.1 dan logika level diuji headless. Tampilan menu belum dicoba di jendela game sungguhan (lingkungan tanpa GPU/layar).
+- Semua tombol debug dihapus. Tersisa: gerak (WASD/panah), tembak (Z), special (X), ganti tembakan (C), ganti special (V), Shift kiri (power-up), Shift kanan (fokus), ESC (pause).

@@ -21,7 +21,7 @@ public class GameSaveData {
 
     public Player.State player = new Player.State();
 
-    /** "ENEMY", "BOSS", atau "SHOP" (sesi belanja; stage = stage berikutnya). */
+    /** "ENEMY" atau "BOSS". */
     public String waveState = "ENEMY";
     public int currentWave = 1;
     public int spawnedInWave = 0;

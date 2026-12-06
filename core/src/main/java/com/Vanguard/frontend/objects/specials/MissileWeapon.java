@@ -10,7 +10,7 @@ public class MissileWeapon implements SpecialWeapon {
     private static final int MISSILE_DAMAGE = 10;
 
     public static final int MAX_LEVEL = 3;
-    /** Level bawaan: semua special weapon mulai dari level 1 dan dinaikkan lewat sesi belanja. */
+    /** Level bawaan: 1 (naik lewat sesi belanja). */
     public static final int DEFAULT_LEVEL = 1;
     private static final int[] LEVEL_COUNT = {100, 300, 300};
     private static final float[] LEVEL_WINDOW = {10.0f, 15.0f, 15.0f};

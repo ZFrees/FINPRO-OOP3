@@ -5,43 +5,36 @@ import com.Vanguard.frontend.objects.specials.SpecialUpgrade;
 import com.Vanguard.frontend.systems.LevelWaveManager;
 
 /**
- * Sesi belanja di antara dua stage: dunia dibekukan, semua peluru musuh dihapus, latar menggelap, dan
- * player memilih SATU special weapon untuk dinaikkan satu level. Special yang sudah level 3 tidak bisa
- * dipilih. Setelah memilih, state berpindah ke stage berikutnya (latar kembali terang).
- *
- * State ini tidak menjalankan wave sendiri; StageFacade membekukan dunia dan ShopMenu (UI) memanggil
- * {@link #choose}.
+ * Sesi belanja antar stage: setelah boss kalah, semua musuh dan peluru musuh dihapus, latar menjadi
+ * hitam, dan player memilih satu special weapon untuk dinaikkan satu level. Setelah memilih, stage
+ * berikutnya dimulai (latar muncul perlahan dari hitam).
  */
 public class ShopState implements WaveState {
     private final int nextStage;
+    private boolean chosen = false;
 
     public ShopState(int nextStage) {
-        this.nextStage = nextStage;
+        this.nextStage = Math.max(2, nextStage);
     }
 
     public int getNextStage() { return nextStage; }
 
-    /** Sesi belanja hanya dibuka bila masih ada special weapon yang bisa ditingkatkan. */
-    public static boolean shouldOpen(Player player) {
-        return player != null && player.hasUpgradableSpecial();
-    }
-
     @Override
     public void onEnter(LevelWaveManager manager) {
-        if (manager != null && manager.getBulletManager() != null) {
-            manager.getBulletManager().clearEnemyBullets();   // tanpa mengubahnya menjadi item
-        }
+        StageClearState.destroyAll(manager);
     }
 
     @Override
     public void update(LevelWaveManager manager, float delta) {
-        // Tidak ada spawn selama belanja.
+        // Menunggu pilihan player (lihat UI/ShopMenu dan StageFacade.completeShop)
     }
 
-    /** Menerapkan pilihan player (null = tidak ada yang naik) lalu lanjut ke stage berikutnya. */
+    /** Menaikkan special weapon pilihan (null = lewati) lalu memulai stage berikutnya. */
     public void choose(LevelWaveManager manager, SpecialUpgrade choice) {
-        if (manager == null) return;
-        if (choice != null) manager.getPlayer().upgradeSpecial(choice);
+        if (chosen || manager == null) return;
+        chosen = true;
+        Player player = manager.getPlayer();
+        if (player != null && choice != null) player.upgradeSpecial(choice);
         manager.setState(EnemyWaveState.forStage(nextStage));
     }
 }

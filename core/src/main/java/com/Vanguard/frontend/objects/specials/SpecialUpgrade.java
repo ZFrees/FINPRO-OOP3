@@ -1,26 +1,18 @@
 package com.Vanguard.frontend.objects.specials;
 
-/** Lima special weapon yang bisa ditingkatkan (level 1-3) di sesi belanja antar-stage. */
+/** Lima special weapon yang bisa ditingkatkan di sesi belanja (maksimal level 3). */
 public enum SpecialUpgrade {
-    BOMB("BOM", "Button_Rocket"),
-    MISSILE("MISIL", "Button_Missile"),
-    SHIELD("PERISAI", "Button_Shield"),
-    SLOW_MOTION("WAKTU", "Button_Time"),
-    WINGMAN("PESAWAT BANTU", "Button_Plane");
+    BOMB("Rocket"),
+    MISSILE("Missile"),
+    SHIELD("Shield"),
+    SLOW_MOTION("Slow Motion"),
+    WINGMAN("Wingman");
 
-    /** Level tertinggi untuk semua special weapon. */
     public static final int MAX_LEVEL = 3;
 
     private final String label;
-    private final String buttonAsset;
 
-    SpecialUpgrade(String label, String buttonAsset) {
-        this.label = label;
-        this.buttonAsset = buttonAsset;
-    }
+    SpecialUpgrade(String label) { this.label = label; }
 
     public String getLabel() { return label; }
-
-    /** Nama berkas tombol di assets/UI/Shop/ (tanpa .png). */
-    public String getButtonAsset() { return buttonAsset; }
 }

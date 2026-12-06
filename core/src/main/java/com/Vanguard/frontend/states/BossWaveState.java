@@ -47,13 +47,7 @@ public class BossWaveState implements WaveState {
         if (boss == null || boss.isDestroyed()) {
             outroTimer += delta;
             if (outroTimer >= OUTRO_DELAY) {
-                if (stage >= FINAL_STAGE) {
-                    manager.setState(new StageClearState());
-                } else if (ShopState.shouldOpen(manager.getPlayer())) {
-                    manager.setState(new ShopState(stage + 1));   // sesi belanja sebelum stage berikutnya
-                } else {
-                    manager.setState(EnemyWaveState.forStage(stage + 1));   // semua special sudah level 3
-                }
+                manager.setState(stage < FINAL_STAGE ? new ShopState(stage + 1) : new StageClearState());
             }
         }
     }
