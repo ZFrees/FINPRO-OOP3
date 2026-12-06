@@ -2,6 +2,7 @@ package com.Vanguard.frontend.systems;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.bosses.Aethelgard;
 import com.Vanguard.frontend.objects.bosses.Dreadnought;
 import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.enemies.Betty;
@@ -201,6 +202,12 @@ public class LevelWaveManager {
         float w = getScreenWidth();
         float h = getScreenHeight();
         return register(ObjectFactory.createDreadnought((w - 96f) / 2f, h - 96f, w, h));
+    }
+
+    public Aethelgard spawnAethelgard() {
+        float w = getScreenWidth();
+        float h = getScreenHeight();
+        return register(ObjectFactory.createAethelgard((w - 120f) / 2f, h - 182f, player, w, h));
     }
 
     public float getScreenWidth() {

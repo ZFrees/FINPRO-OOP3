@@ -2,6 +2,7 @@ package com.Vanguard.frontend.systems;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.bosses.Aethelgard;
 import com.Vanguard.frontend.objects.bosses.Dreadnought;
 import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.effects.SummonAnimation;
@@ -211,6 +212,11 @@ public class ObjectFactory {
     public static Dreadnought createDreadnought(float x, float y, float screenW, float screenH) {
         Texture tex = AssetManager.getInstance().getTexture("Enemy/Dreadnought.png");
         return new Dreadnought(x, y, null, tex, screenW, screenH);
+    }
+
+    public static Aethelgard createAethelgard(float x, float y, GameObject target, float screenW, float screenH) {
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/Aethelgard.png");
+        return new Aethelgard(x, y, null, tex, target, screenW, screenH);
     }
 
     public static ItemBox createItemBox(float x, float y, boolean isMissileBoxM) {

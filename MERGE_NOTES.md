@@ -141,3 +141,15 @@ Dasar pembanding: zip Vikko (nenek moyang bersama kedua zip baru).
 
 ## Perbaikan bug: crash saat kena tabrakan
 `ConcurrentModificationException` di `CollisionReferee.resolveCollisions`: saat player kena tabrakan musuh dan kehilangan nyawa, `clearEnemyBullets(entities)` menambah item ke daftar `entities` yang sedang diiterasi. Item kini ditampung di `newDrops` dan ditambahkan setelah loop.
+
+## Stage 3 + background per stage
+
+- Boss baru **Aethelgard** (`objects/bosses/Aethelgard.java`, sprite `assets/Enemy/Aethelgard.png`, 15000 HP, 3 fase). Debug: tombol **L**.
+- **Stage3WaveState**: 4 wave dengan jenis musuh & pola yang sama seperti Stage 2, tetapi lebih banyak
+  (30 / 40 / 48 / 30 musuh, dibanding 20 / 26 / 32 / 20), lalu boss Aethelgard, lalu Stage Clear.
+  `BossWaveState.FINAL_STAGE` kini 3; `EnemyWaveState.forStage(n)` memilih state wave untuk stage n.
+- **Background satu per stage**: stage 1 = GameMap.png, stage 2 = GameMap2.png, stage 3 = GameMap3.png.
+  Saat boss kalah, gambar lama menggelap sampai hitam (2,5 dtk, selesai sebelum stage berikutnya mulai),
+  lalu gambar stage berikutnya muncul dari hitam sampai terang penuh (2 dtk). Konstanta ada di `StageFacade`
+  (`BACKGROUND_FADE_OUT_TIME`, `BACKGROUND_FADE_IN_TIME`). Load game langsung menampilkan latar stage yang dimuat tanpa fade.
+- Save/load mengenali stage 3 dan boss Aethelgard.

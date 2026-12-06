@@ -18,7 +18,7 @@ public class BombAttack implements SpecialAttack {
     private static final float FUSE_TIME = 1.5f;             // seconds flying before it explodes
     private static final float EXPLOSION_TIME = 0.6f;        // seconds the explosion lasts
     private static final float EXPLOSION_START_SCALE = 0.3f; // 135 px * 0.3 = ~40 px
-    private static final float EXPLOSION_END_SCALE = 1.5f;   // 135 px * 1.5 = ~200 px
+    private static final float EXPLOSION_END_SCALE = 7.0f;   // 135 px * 1.5 = ~200 px
 
     private final int damage;
     private final float speed;

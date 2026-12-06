@@ -398,7 +398,7 @@ public class AssetManager implements Disposable {
             "Items/homing.png", "Items/vulcan.png",
             "Enemy/Fighter.png", "Enemy/Betty.png", "Enemy/Bouncer.png", "Enemy/Overlord.png",
             "Enemy/Bunker.png", "Enemy/Homer.png", "Enemy/Gunship.png", "Enemy/Interceptor.png",
-            "Enemy/Cruiser.png", "Enemy/Dreadnought.png",
+            "Enemy/Cruiser.png", "Enemy/Dreadnought.png", "Enemy/Aethelgard.png",
             "Player/dih.png", "Player/dih_explosion.png", "Player/missile.png"
         };
         for (String file : flatAssets) {

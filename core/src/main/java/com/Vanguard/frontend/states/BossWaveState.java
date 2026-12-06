@@ -4,7 +4,8 @@ import com.Vanguard.frontend.objects.bosses.Boss;
 import com.Vanguard.frontend.systems.LevelWaveManager;
 
 public class BossWaveState implements WaveState {
-    private static final int FINAL_STAGE = 2;
+    /** Jumlah stage permainan; boss stage ini adalah boss terakhir. */
+    public static final int FINAL_STAGE = 3;
     private static final float OUTRO_DELAY = 3f;   // seconds between boss death and the next state
 
     private final int stage;
@@ -21,12 +22,18 @@ public class BossWaveState implements WaveState {
 
     public int getStage() { return stage; }
 
+    /** True saat boss sudah kalah dan stage berikutnya (bukan stage clear) sedang menunggu dimulai. */
+    public boolean isLeavingStage() {
+        return stage < FINAL_STAGE && boss != null && boss.isDestroyed();
+    }
+
     @Override
     public void onEnter(LevelWaveManager manager) {
         if (boss == null) {
             switch (stage) {
                 case 1 -> boss = (manager != null) ? manager.spawnOverlord() : null;
                 case 2 -> boss = (manager != null) ? manager.spawnDreadnought() : null;
+                case 3 -> boss = (manager != null) ? manager.spawnAethelgard() : null;
                 default -> boss = (manager != null) ? manager.spawnOverlord() : null;
             }
         }
@@ -41,7 +48,7 @@ public class BossWaveState implements WaveState {
         if (boss == null || boss.isDestroyed()) {
             outroTimer += delta;
             if (outroTimer >= OUTRO_DELAY) {
-                manager.setState(stage < FINAL_STAGE ? new Stage2WaveState() : new StageClearState());
+                manager.setState(stage < FINAL_STAGE ? EnemyWaveState.forStage(stage + 1) : new StageClearState());
             }
         }
     }
