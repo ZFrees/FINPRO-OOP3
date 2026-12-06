@@ -1,0 +1,275 @@
+package com.Vanguard.frontend.UI;
+
+import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.Player.PowerUpAbility;
+import com.Vanguard.frontend.observers.GameObserver;
+import com.Vanguard.frontend.systems.AssetManager;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.utils.Align;
+
+import java.util.List;
+
+/**
+ * HUD Gameplay di pojok kanan bawah (640x480 UiSpace):
+ * - Kotak ikon ability dengan animasi roulette acak ala Mario Kart saat mendapat PowerUp
+ * - 5 Heart (HP) di baris atas sebelah kiri kotak ikon
+ * - 3 Star (kuota ability) di baris bawah sebelah kiri kotak ikon
+ */
+public class GameplayHud implements GameObserver {
+
+    private static final float MARGIN_RIGHT = 16f;
+    private static final float MARGIN_BOTTOM = 16f;
+
+    // Ukuran proporsional pada ruang 640x480
+    private static final float ICON_BOX_SIZE = 46f;
+    private static final float ICON_INNER_PADDING = 3f;
+    private static final float STATUS_ICON_SIZE = 18f;
+    private static final float STATUS_ICON_GAP = 4f;
+    private static final float GROUP_GAP = 10f;
+
+    // Konfigurasi animasi roulette ala Mario Kart
+    private static final float ROULETTE_DURATION = 1.15f;
+    private static final String[] ROULETTE_KEYS = { "Time_Icon", "Shield_Icon", "Plane_Icon" };
+
+    private final SpriteBatch batch = new SpriteBatch();
+    private final OrthographicCamera camera = UiSpace.createCamera();
+    private final Texture pixel = UiSpace.createPixel();
+    private final BitmapFont levelFont = new BitmapFont();
+
+    private int observedHp = Player.MAX_PLAYER_HP;
+    private int observedLives = 3;
+    private long observedScore = 0L;
+
+    // State animasi roulette
+    private PowerUpAbility lastFrontAbility = null;
+    private int lastQueueSize = 0;
+    private float rouletteTimer = 0f;
+    private float rouletteStepAccum = 0f;
+    private int rouletteIndex = 0;
+
+    public GameplayHud() {
+        levelFont.getData().setScale(0.75f);
+        applyNearestFilter("heart_active");
+        applyNearestFilter("heart_inactive");
+        applyNearestFilter("star_active");
+        applyNearestFilter("star_inactive");
+    }
+
+    private void applyNearestFilter(String key) {
+        TextureRegion reg = AssetManager.getInstance().getTextureRegion(key);
+        if (reg != null && reg.getTexture() != null) {
+            reg.getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        }
+    }
+
+    public void reset() {
+        observedHp = Player.MAX_PLAYER_HP;
+        lastFrontAbility = null;
+        lastQueueSize = 0;
+        rouletteTimer = 0f;
+        rouletteStepAccum = 0f;
+        rouletteIndex = 0;
+    }
+
+    public void update(float delta, Player player) {
+        if (player == null) return;
+        this.observedHp = player.getHp();
+
+        List<PowerUpAbility> queue = player.getQueuedPowerUps();
+        int currentSize = queue.size();
+        PowerUpAbility currentFront = queue.isEmpty() ? null : queue.get(0);
+
+        // Picu roulette ketika:
+        // 1. Pemain baru saja mengambil PowerUp saat slot sebelumnya kosong (0 -> 1), atau
+        // 2. Pemain baru saja menggunakan ability slot pertama dan masih ada ability di slot berikutnya
+        boolean pickedIntoEmptySlot = (lastQueueSize == 0 && currentSize > 0);
+        boolean shiftedToNextSlot = (currentSize > 0 && currentSize < lastQueueSize && currentFront != null);
+
+        if (pickedIntoEmptySlot || shiftedToNextSlot) {
+            rouletteTimer = ROULETTE_DURATION;
+            rouletteStepAccum = 0f;
+            rouletteIndex = MathUtils.random(ROULETTE_KEYS.length - 1);
+        } else if (currentFront == null) {
+            rouletteTimer = 0f;
+        }
+
+        lastQueueSize = currentSize;
+        lastFrontAbility = currentFront;
+
+        if (rouletteTimer > 0f) {
+            rouletteTimer = Math.max(0f, rouletteTimer - delta);
+            // Kecepatan putaran melambat secara bertahap mendekati akhir roulette
+            float progress = 1f - (rouletteTimer / ROULETTE_DURATION);
+            float stepInterval = MathUtils.lerp(0.045f, 0.16f, progress * progress);
+
+            rouletteStepAccum += delta;
+            if (rouletteStepAccum >= stepInterval) {
+                rouletteStepAccum = 0f;
+                rouletteIndex = (rouletteIndex + 1) % ROULETTE_KEYS.length;
+            }
+        }
+    }
+
+    public void render(Player player) {
+        if (player == null) return;
+
+        int hp = MathUtils.clamp(player.getHp(), 0, Player.MAX_PLAYER_HP);
+        int abilityCount = MathUtils.clamp(player.getPowerUpCount(), 0, Player.MAX_POWERUP_STACK);
+
+        // Koordinat kotak ikon di pojok kanan bawah
+        float boxX = UiSpace.WIDTH - MARGIN_RIGHT - ICON_BOX_SIZE;
+        float boxY = MARGIN_BOTTOM;
+
+        // Titik kanan jajaran Heart & Star (di sebelah kiri kotak ikon)
+        float statusRightX = boxX - GROUP_GAP;
+        float heartY = boxY + ICON_BOX_SIZE - STATUS_ICON_SIZE - 2f; // Baris atas sejajar atas kotak ikon
+        float starY = boxY + 2f;                                      // Baris bawah sejajar bawah kotak ikon
+
+        batch.setProjectionMatrix(camera.combined);
+        batch.begin();
+        batch.setColor(Color.WHITE);
+
+        // 1. Render 5 Heart (baris atas, kiri ke kanan berakhir di statusRightX)
+        renderStatusRow(
+            "heart_active",
+            "heart_inactive",
+            hp,
+            Player.MAX_PLAYER_HP,
+            statusRightX,
+            heartY
+        );
+
+        // 2. Render 3 Star (baris bawah, kiri ke kanan berakhir di statusRightX)
+        renderStatusRow(
+            "star_active",
+            "star_inactive",
+            abilityCount,
+            Player.MAX_POWERUP_STACK,
+            statusRightX,
+            starY
+        );
+
+        // 3. Render bingkai kotak ikon ability & isi ikonnya
+        renderAbilitySlot(player, boxX, boxY);
+
+        batch.setColor(Color.WHITE);
+        batch.end();
+    }
+
+    private void renderStatusRow(String activeKey, String inactiveKey, int activeCount, int maxSlots,
+                                 float rightEdgeX, float y) {
+        AssetManager assets = AssetManager.getInstance();
+        TextureRegion activeTex = assets.getTextureRegion(activeKey);
+        TextureRegion inactiveTex = assets.getTextureRegion(inactiveKey);
+
+        float totalWidth = maxSlots * STATUS_ICON_SIZE + (maxSlots - 1) * STATUS_ICON_GAP;
+        float startX = rightEdgeX - totalWidth;
+
+        for (int i = 0; i < maxSlots; i++) {
+            TextureRegion tex = (i < activeCount) ? activeTex : inactiveTex;
+            if (tex != null) {
+                float drawX = startX + i * (STATUS_ICON_SIZE + STATUS_ICON_GAP);
+                batch.draw(tex, drawX, y, STATUS_ICON_SIZE, STATUS_ICON_SIZE);
+            }
+        }
+    }
+
+    private void renderAbilitySlot(Player player, float boxX, float boxY) {
+        // Latar gelap kotak ikon
+        batch.setColor(0.05f, 0.08f, 0.14f, 0.72f);
+        batch.draw(pixel, boxX, boxY, ICON_BOX_SIZE, ICON_BOX_SIZE);
+
+        // Garis tepi kotak (berkedip kuning-emas saat roulette berputar, cyan saat terkunci)
+        if (rouletteTimer > 0f) {
+            batch.setColor(1f, 0.85f, 0.2f, 0.95f);
+        } else if (lastFrontAbility != null) {
+            batch.setColor(0.35f, 0.9f, 1f, 0.95f);
+        } else {
+            batch.setColor(0.4f, 0.45f, 0.55f, 0.65f);
+        }
+        drawBoxBorder(boxX, boxY, ICON_BOX_SIZE, ICON_BOX_SIZE, 1.5f);
+        batch.setColor(Color.WHITE);
+
+        // Tentukan ikon yang ditampilkan: berputar selama rouletteTimer > 0, lalu terkunci ke ability terdepan
+        String iconKey = null;
+        if (rouletteTimer > 0f) {
+            iconKey = ROULETTE_KEYS[rouletteIndex];
+        } else if (lastFrontAbility != null) {
+            iconKey = mapAbilityToIconKey(lastFrontAbility);
+        }
+
+        if (iconKey != null) {
+            TextureRegion iconTex = AssetManager.getInstance().getTextureRegion(iconKey);
+            if (iconTex != null) {
+                float innerSize = ICON_BOX_SIZE - ICON_INNER_PADDING * 2f;
+                // Sedikit efek membesar singkat tepat saat roulette baru berhenti
+                float popScale = (rouletteTimer <= 0f && lastFrontAbility != null) ? 1.0f : 0.94f;
+                float drawSize = innerSize * popScale;
+                float offset = (ICON_BOX_SIZE - drawSize) / 2f;
+                batch.draw(iconTex, boxX + offset, boxY + offset, drawSize, drawSize);
+            }
+
+            // Badge kecil level ability (Lv.1 / Lv.2 / Lv.3) di sudut kanan atas kotak saat sudah terkunci
+            if (rouletteTimer <= 0f && lastFrontAbility != null) {
+                int lvl = player.getAbilityLevel(lastFrontAbility);
+                levelFont.setColor(Color.GOLD);
+                levelFont.draw(batch, "L" + lvl, boxX, boxY + ICON_BOX_SIZE - 3f, ICON_BOX_SIZE - 3f, Align.right, false);
+                levelFont.setColor(Color.WHITE);
+            }
+        }
+    }
+
+    private void drawBoxBorder(float x, float y, float w, float h, float thickness) {
+        batch.draw(pixel, x, y, w, thickness);
+        batch.draw(pixel, x, y + h - thickness, w, thickness);
+        batch.draw(pixel, x, y, thickness, h);
+        batch.draw(pixel, x + w - thickness, y, thickness, h);
+    }
+
+    private String mapAbilityToIconKey(PowerUpAbility ability) {
+        return switch (ability) {
+            case SLOW_MOTION -> "Time_Icon";
+            case SHIELD -> "Shield_Icon";
+            case WINGMAN_SUPPORT -> "Plane_Icon";
+        };
+    }
+
+    @Override
+    public void onScoreChanged(long newScore) {
+        this.observedScore = newScore;
+    }
+
+    @Override
+    public void onHpChanged(int currentHp) {
+        this.observedHp = currentHp;
+    }
+
+    @Override
+    public void onSpellCardsChanged(int currentSpellCards) {
+    }
+
+    @Override
+    public void onPowerChanged(int currentPower) {
+    }
+
+    @Override
+    public void onGrazeChanged(int currentGraze) {
+    }
+
+    @Override
+    public void onLivesChanged(int currentLives) {
+        this.observedLives = currentLives;
+    }
+
+    public void dispose() {
+        batch.dispose();
+        pixel.dispose();
+        levelFont.dispose();
+    }
+}

@@ -122,6 +122,23 @@ public class BulletManager {
         return bullet;
     }
 
+    public Bullet spawnParriedBullet(float x, float y, float vx, float vy, int damage) {
+        TextureRegion region = resolveRegion("enemy_bullet_1", defaultPlayerRegion);
+        Bullet bullet;
+        if (!playerBulletPool.isEmpty()) {
+            bullet = playerBulletPool.poll();
+            bullet.init(x, y, vx, vy, BulletType.LASER, damage, true);
+        } else {
+            bullet = ObjectFactory.createPlayerBullet(x, y, damage, BulletType.LASER, "enemy_bullet_1");
+            bullet.init(x, y, vx, vy, BulletType.LASER, damage, true);
+        }
+        if (region != null) {
+            bullet.setSprite(region);
+        }
+        activePlayerBullets.add(bullet);
+        return bullet;
+    }
+
     private TextureRegion resolveRegion(String key, TextureRegion fallback) {
         if (key != null) {
             TextureRegion fromCustom = customRegions.get(key);

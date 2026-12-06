@@ -1,9 +1,7 @@
 package com.Vanguard.frontend;
 
-import com.Vanguard.frontend.UI.EndOverlay;
-import com.Vanguard.frontend.UI.MainMenu;
-import com.Vanguard.frontend.UI.PauseMenu;
-import com.Vanguard.frontend.UI.SettingsMenu;
+import com.Vanguard.frontend.UI.*;
+import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.items.ItemType;
 import com.Vanguard.frontend.systems.AssetManager;
 import com.Vanguard.frontend.systems.AudioManager;
@@ -40,6 +38,7 @@ public class Main extends ApplicationAdapter {
     private MainMenu menu;
     private PauseMenu pauseMenu;
     private SettingsMenu settingsMenu;
+    private GameplayHud gameplayHud;
     private EndOverlay endOverlay;
     private ScoreApi scoreApi;
 
@@ -64,6 +63,7 @@ public class Main extends ApplicationAdapter {
         menu = new MainMenu(scoreApi);
         pauseMenu = new PauseMenu();
         settingsMenu = new SettingsMenu();
+        gameplayHud = new GameplayHud();
         endOverlay = new EndOverlay();
 
         // Hanya untuk mengetik nama pemain di menu utama.
@@ -134,6 +134,9 @@ public class Main extends ApplicationAdapter {
         stage.spawnItem(220f, 410f, ItemType.BULLET_VULCAN);
         stage.spawnItemBox(340f, 420f, true);
 
+        gameplayHud.reset();
+        stage.getPlayer().registerObserver(gameplayHud);
+
         beginPlaying();
     }
 
@@ -145,6 +148,10 @@ public class Main extends ApplicationAdapter {
         }
         stage = new StageFacade();
         stage.restoreFromSaveData(data);
+
+        gameplayHud.reset();
+        stage.getPlayer().registerObserver(gameplayHud);
+
         beginPlaying();
     }
 
@@ -184,6 +191,9 @@ public class Main extends ApplicationAdapter {
 
         stage.update(delta);
         stage.render(batch, shapeRenderer);
+
+        gameplayHud.update(delta, stage.getPlayer());
+        gameplayHud.render(stage.getPlayer());
 
         if (stage.isGameOver() || stage.isStageClear()) {
             endGame();
@@ -226,8 +236,8 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.P)) {
             stage.getWaveManager().spawnDreadnought();   // P = boss Dreadnought (Stage 2)
         }
-        if (Gdx.input.isKeyJustPressed(Input.Keys.L)) {
-            stage.getWaveManager().spawnAethelgard();    // L = boss Aethelgard (Stage 3)
+        if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
+            stage.getWaveManager().spawnAethelgard();    // Y = boss Aethelgard (Stage 3)
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
             stage.spawnItem(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f, ItemType.SHOTPATT);
@@ -246,6 +256,18 @@ public class Main extends ApplicationAdapter {
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.NUM_5)) {
             stage.spawnItem(300f, 430f, ItemType.BOOST);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.J)) {
+            int next = (stage.getPlayer().getAbilityLevel(Player.PowerUpAbility.SLOW_MOTION) % 3) + 1;
+            stage.getPlayer().setAbilityLevel(Player.PowerUpAbility.SLOW_MOTION, next);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.K)) {
+            int next = (stage.getPlayer().getAbilityLevel(Player.PowerUpAbility.SHIELD) % 3) + 1;
+            stage.getPlayer().setAbilityLevel(Player.PowerUpAbility.SHIELD, next);
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.L)) {
+            int next = (stage.getPlayer().getAbilityLevel(Player.PowerUpAbility.WINGMAN_SUPPORT) % 3) + 1;
+            stage.getPlayer().setAbilityLevel(Player.PowerUpAbility.WINGMAN_SUPPORT, next);
         }
     }
 
@@ -326,6 +348,9 @@ public class Main extends ApplicationAdapter {
         pauseMenu.dispose();
         settingsMenu.dispose();
         endOverlay.dispose();
+
+        if (gameplayHud != null) gameplayHud.dispose();
+
         ObjectFactory.dispose();
         AssetManager.getInstance().dispose();
         AudioManager.getInstance().dispose();

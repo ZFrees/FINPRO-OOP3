@@ -153,3 +153,20 @@ Dasar pembanding: zip Vikko (nenek moyang bersama kedua zip baru).
   lalu gambar stage berikutnya muncul dari hitam sampai terang penuh (2 dtk). Konstanta ada di `StageFacade`
   (`BACKGROUND_FADE_OUT_TIME`, `BACKGROUND_FADE_IN_TIME`). Load game langsung menampilkan latar stage yang dimuat tanpa fade.
 - Save/load mengenali stage 3 dan boss Aethelgard.
+
+# Merge: GalacticVanguard-Stage3 + FINPRO-OOP3-Jaysen (versi baru)
+
+## Stage3 (diambil apa adanya)
+Stage 3 + boss Aethelgard + latar satu per stage dengan fade ke hitam (lihat bagian "Stage 3 + background per stage" di atas). Tombol debug boss Aethelgard dipindah dari **L** ke **Y** karena L dipakai Jaysen.
+
+## Dari Jaysen (baru)
+- Sistem ability dipisah menjadi kelas `Shield` dan `SlowMotion` (di `objects/specials/`), `WingmanSupport` berlevel; tiap ability punya level 1-3 dan hanya satu ability aktif sekaligus (Shift kiri). Kuota PowerUp 3: bila penuh, item PowerUp tidak bisa diambil.
+- Shield Lv.3 = parry (peluru musuh dipantulkan lewat `BulletManager.spawnParriedBullet`), SlowMotion Lv.3 = Stop Time (dunia berhenti, latar tidak bergulir, filter kebiruan).
+- HUD gameplay baru `UI/GameplayHud` (bintang, hati, ikon ability; aset di `assets/UI/GamePlay/`).
+- Tombol debug: **J** = naikkan level Slow Motion, **K** = Shield, **L** = Wingman.
+- Save menyimpan level ability dan sisa waktu Shield/SlowMotion.
+
+## Penyesuaian saat menggabungkan
+- Pada `Player` tetap dipakai kecepatan 350 dan konversi damage HP 5 (`bulletDamageToHp`, `contactDamageToHp`); `StageFacade` memakai fade latar Stage3 tetapi gulir latar mengikuti `worldDelta` milik Jaysen (berhenti saat Stop Time).
+- Perbaikan crash tabrakan (`newDrops`) dan hook suara tetap utuh.
+- Belum dikompilasi/dijalankan.

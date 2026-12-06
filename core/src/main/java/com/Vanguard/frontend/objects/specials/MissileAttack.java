@@ -20,7 +20,7 @@ import java.util.Random;
 public class MissileAttack implements SpecialAttack {
     public static final int MISSILE_COUNT = 300;
 
-    private static final float LAUNCH_WINDOW = 15.0f;  // every missile launches at a random moment in 0..0.3 s
+    private static final float LAUNCH_WINDOW = 10.0f;  // every missile launches at a random moment in 0..0.3 s
     private static final float START_SPEED = 250f;    // px/s at launch
     private static final float ACCELERATION = 900f;   // px/s^2
     private static final float MAX_SPEED = 900f;      // px/s
