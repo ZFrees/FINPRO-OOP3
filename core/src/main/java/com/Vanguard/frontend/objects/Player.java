@@ -146,15 +146,15 @@ public class Player extends EntityShooter {
         for (int level = 1; level <= MAX_LEVEL; level++) {
             float spread = MAX_SPREAD_DEG * (level - 1) / (MAX_LEVEL - 1);
             result[WEAPON_SPRAY][level - 1] =
-                new SpreadShot(BULLET_SPEED, 2 * level - 1, spread, BULLET_DAMAGE, 0f, null, null, "bullet_vulcan");
+                new SpreadShot(BULLET_SPEED, 2 * level - 1, spread, BULLET_DAMAGE * 2, 0f, null, null, "bullet_vulcan");
 
             result[WEAPON_STRAIGHT][level - 1] =
-                new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE,
+                new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE * 3,
                     STRAIGHT_SPACING, null, null, STRAIGHT_SPRITE);
 
             int plasmaDamage = BULLET_DAMAGE + (level - 1) / 8;
             result[WEAPON_PLASMA][level - 1] =
-                new FrontShot(1220f + (level - 1) * 15f, plasmaDamage, PLASMA_SPRITE);
+                new FrontShot(1220f + (level - 1) * 15f, plasmaDamage / 2, PLASMA_SPRITE);
         }
         return result;
     }
