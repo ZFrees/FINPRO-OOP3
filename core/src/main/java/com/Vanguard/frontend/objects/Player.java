@@ -654,7 +654,7 @@ public class Player extends EntityShooter {
     public void takeDamage(int damage, BulletManager bulletManager, List<GameObject> entities) {
         if (invulnerableTimer > 0f || hasActiveShield()) return;
         takeDamage(damage);
-        if (bulletManager != null && this.hp > 0) {
+        if (bulletManager != null && this.hp == 0) {
             bulletManager.clearEnemyBullets(entities);
         }
     }
