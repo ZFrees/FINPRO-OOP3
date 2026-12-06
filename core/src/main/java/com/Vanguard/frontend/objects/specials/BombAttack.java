@@ -15,11 +15,11 @@ import java.util.List;
 public class BombAttack implements SpecialAttack {
     private enum State { FLYING, EXPLODING, DONE }
 
-    private static final float FUSE_TIME = 1.5f;             // seconds flying before it explodes
     private static final float EXPLOSION_TIME = 0.6f;        // seconds the explosion lasts
     private static final float EXPLOSION_START_SCALE = 0.3f; // 135 px * 0.3 = ~40 px
-    private static final float EXPLOSION_END_SCALE = 10.0f;   // 135 px * 1.5 = ~200 px
 
+    private final float fuseTime;          // seconds flying before it explodes
+    private final float explosionEndScale; // final blast scale (135 px * scale)
     private final int damage;
     private final float speed;
     private float x;
@@ -37,6 +37,14 @@ public class BombAttack implements SpecialAttack {
 
     public BombAttack(int damage, float speed, float x, float y,
                       TextureRegion projectileRegion, TextureRegion explosionRegion) {
+        this(damage, speed, x, y, projectileRegion, explosionRegion, 1.5f, 7.0f);
+    }
+
+    public BombAttack(int damage, float speed, float x, float y,
+                      TextureRegion projectileRegion, TextureRegion explosionRegion,
+                      float fuseTime, float explosionEndScale) {
+        this.fuseTime = fuseTime;
+        this.explosionEndScale = explosionEndScale;
         this.damage = damage;
         this.speed = speed;
         this.projectileRegion = projectileRegion;
@@ -54,7 +62,7 @@ public class BombAttack implements SpecialAttack {
         switch (state) {
             case FLYING:
                 y += speed * delta;
-                if (timer >= FUSE_TIME) {
+                if (timer >= fuseTime) {
                     // explode from the middle of the special, then stop drawing the projectile
                     float w = (projectileRegion != null) ? projectileRegion.getRegionWidth() : 16f;
                     float h = (projectileRegion != null) ? projectileRegion.getRegionHeight() : 16f;
@@ -81,7 +89,7 @@ public class BombAttack implements SpecialAttack {
             batch.draw(projectileRegion, x, y);
         } else if (state == State.EXPLODING && explosionRegion != null) {
             float t = Math.min(1f, timer / EXPLOSION_TIME);   // 0 -> 1
-            float scale = EXPLOSION_START_SCALE + (EXPLOSION_END_SCALE - EXPLOSION_START_SCALE) * t;
+            float scale = EXPLOSION_START_SCALE + (explosionEndScale - EXPLOSION_START_SCALE) * t;
             float w = explosionRegion.getRegionWidth() * scale;
             float h = explosionRegion.getRegionHeight() * scale;
 
@@ -116,7 +124,7 @@ public class BombAttack implements SpecialAttack {
     public float getExplosionRadius() {
         if (state != State.EXPLODING || explosionRegion == null) return 0f;
         float t = Math.min(1f, timer / EXPLOSION_TIME);
-        float scale = EXPLOSION_START_SCALE + (EXPLOSION_END_SCALE - EXPLOSION_START_SCALE) * t;
+        float scale = EXPLOSION_START_SCALE + (explosionEndScale - EXPLOSION_START_SCALE) * t;
         return explosionRegion.getRegionWidth() * scale / 2f;
     }
 

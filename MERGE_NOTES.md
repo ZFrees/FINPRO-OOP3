@@ -170,3 +170,16 @@ Stage 3 + boss Aethelgard + latar satu per stage dengan fade ke hitam (lihat bag
 - Pada `Player` tetap dipakai kecepatan 350 dan konversi damage HP 5 (`bulletDamageToHp`, `contactDamageToHp`); `StageFacade` memakai fade latar Stage3 tetapi gulir latar mengikuti `worldDelta` milik Jaysen (berhenti saat Stop Time).
 - Perbaikan crash tabrakan (`newDrops`) dan hook suara tetap utuh.
 - Belum dikompilasi/dijalankan.
+
+## Merge Djito (gameplay lengkap: Stage 4-5)
+- Ditambahkan: Stage4WaveState, Stage5WaveState, boss SkyFortress (stage 4) dan LostVanguard (stage 5), PlayerLikeMovement, EnemyBullet8-10, penyesuaian musuh (Interceptor HP 75, pola Gunship, Homer), LevelWaveManager/ObjectFactory/StageFacade (save-load boss baru). BossWaveState.FINAL_STAGE = 5.
+- Dipertahankan dari versi sebelumnya: SettingsMenu/GameplayHud/ability Jaysen, audio, fade background. UI Settings Djito (Slider) tidak dipakai.
+- Keputusan: peluru musuh tidak dihapus saat player kena (ikut Djito); Bomb 7x dan Missile 300 rudal/15 detik (ikut Djito).
+- Skala damage: damage peluru musuh sekarang langsung skala HP 5 (1-3); nilai lama >= 10 tetap dikonversi; maksimum 3 HP per kena. Kontak dibatasi 1-3.
+- Background stage 4 dan 5 belum punya gambar sendiri: memakai ulang GameMap2 dan GameMap3 (tetap dengan fade hitam).
+- Tombol debug baru: 6 = SkyFortress, 7 = LostVanguard (Y tetap Aethelgard, N tetap Bunker).
+
+## Level special weapon (Bomb dan Missile)
+- Bomb: level 1 dih_small (sumbu 0.5 s, skala ledakan 2.0), level 2 dih_medium (1.0 s, 4.0), level 3 dih_big (1.5 s, 7.0). Aset: Player/dih_small|medium|big.png (dih_small dipotong dari kanvas 260x261 lalu diperkecil ke 20x36).
+- Missile: level 1 = 100 misil / jendela 10 s, level 2 = 300 / 15 s, level 3 = 300 / 15 s + homing ke musuh terdekat di layar.
+- Level bawaan sementara 3 (BombWeapon.DEFAULT_LEVEL, MissileWeapon.DEFAULT_LEVEL); ubah lewat setLevel(1..3).

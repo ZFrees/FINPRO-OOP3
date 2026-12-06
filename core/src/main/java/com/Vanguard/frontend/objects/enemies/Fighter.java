@@ -10,7 +10,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Fighter extends Enemy {
     private static final float BULLET_SPEED = 500f;
-    private static final int BULLET_DAMAGE = 10;
+    private static final int BULLET_DAMAGE = 2;
     private static final int CONTACT_DAMAGE = 50; //collision dmg btw not bullet
     private static final String BULLET_SPRITE = "enemy_bullet_4";
 

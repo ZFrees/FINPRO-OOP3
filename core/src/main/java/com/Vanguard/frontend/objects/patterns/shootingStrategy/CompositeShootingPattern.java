@@ -7,14 +7,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * Menggabungkan beberapa ShootingPattern.
- *
- * Dua gaya pemakaian (digabung dari dua branch):
- *  - Gaya Djito : {@link #cycle()} / {@link #parallel()} lalu {@link #add}, {@link #addEvery}.
- *  - Gaya Jaysen: konstruktor publik (varargs / List) dan {@link #addPattern}; semua pola ditembakkan
- *                 bersamaan pada tiap eksekusi (sama dengan mode parallel).
- */
 public class CompositeShootingPattern implements ShootingPattern {
     private final List<ShootingPattern> patterns = new ArrayList<>();
     private final List<Integer> shotsPerPattern = new ArrayList<>();

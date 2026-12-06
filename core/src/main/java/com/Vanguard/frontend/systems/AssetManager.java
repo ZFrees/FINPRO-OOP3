@@ -14,8 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class AssetManager implements Disposable {
-    // 1. Instans tunggal untuk Singleton
+public class AssetManager {
     private static AssetManager instance;
 
     // 2. Cache untuk Flyweight Pattern
@@ -60,7 +59,6 @@ public class AssetManager implements Disposable {
         textureMap = new HashMap<>();
     }
 
-    // Titik akses global untuk mendapatkan instans tunggal
     public static AssetManager getInstance() {
         if (instance == null) {
             instance = new AssetManager();
@@ -76,18 +74,18 @@ public class AssetManager implements Disposable {
             return textureMap.get(filename);
         }
 
-        if (Gdx.files == null || !Gdx.files.internal(filename).exists()) {
-            return null;
+        if (Gdx.files != null && Gdx.files.internal(filename).exists()) {
+            Texture newTexture = new Texture(Gdx.files.internal(filename));
+            textureMap.put(filename, newTexture);
+            return newTexture;
         }
 
-        Texture newTexture = new Texture(Gdx.files.internal(filename));
-        textureMap.put(filename, newTexture);
-        return newTexture;
+        return null;
     }
 
     // ========================================================================
-    // Fitur 1: Baca 1 frame tunggal sebagai Texture / TextureRegion statis
-    // ========================================================================
+// Register the Region Textures
+// ========================================================================
 
     public TextureRegion registerStaticTexture(String filename) {
         return registerStaticTexture(filename, filename);
@@ -110,7 +108,6 @@ public class AssetManager implements Disposable {
         }
     }
 
-    // Memotong satu petak tertentu dari sprite sheet pada koordinat [row][col]
     public void registerRegionFromSheet(String key, String filename, int tileWidth, int tileHeight, int row, int col) {
         Texture tex = loadTexture(filename);
         if (tex != null) {
@@ -173,7 +170,6 @@ public class AssetManager implements Disposable {
         registerAnimationFromSheet(key, filename, tileWidth, tileHeight, row, 0, numFrames, frameDuration, Animation.PlayMode.LOOP);
     }
 
-    // Mendaftarkan serangkaian frame horizontal dari sprite sheet sebagai objek Animation
     public void registerAnimationFromSheet(String key, String filename, int tileWidth, int tileHeight, int row, int startCol, int numFrames, float frameDuration, Animation.PlayMode playMode) {
         Texture tex = loadTexture(filename);
         if (tex != null) {
@@ -398,7 +394,7 @@ public class AssetManager implements Disposable {
             "Items/homing.png", "Items/vulcan.png",
             "Enemy/Fighter.png", "Enemy/Betty.png", "Enemy/Bouncer.png", "Enemy/Overlord.png",
             "Enemy/Bunker.png", "Enemy/Homer.png", "Enemy/Gunship.png", "Enemy/Interceptor.png",
-            "Enemy/Cruiser.png", "Enemy/Dreadnought.png", "Enemy/Aethelgard.png",
+            "Enemy/Cruiser.png", "Enemy/Dreadnought.png", "Enemy/Aethelgard.png", "Enemy/SkyFortress.png", "Enemy/LostVanguard.png",
             "Player/dih.png", "Player/dih_explosion.png", "Player/missile.png"
         };
         for (String file : flatAssets) {
@@ -415,6 +411,9 @@ public class AssetManager implements Disposable {
         registerStaticTexture("player_plasma", "Player/PlayerP.png");
         registerStaticTexture("special_dih", "Player/dih.png");
         registerStaticTexture("special_dih_explosion", "Player/dih_explosion.png");
+        registerStaticTexture("special_dih_small", "Player/dih_small.png");
+        registerStaticTexture("special_dih_medium", "Player/dih_medium.png");
+        registerStaticTexture("special_dih_big", "Player/dih_big.png");
 
         // --- Peluru Player ---
         registerStaticTexture("bullet_vulcan", "Bullet/Player/Vulcan.png");
@@ -431,7 +430,7 @@ public class AssetManager implements Disposable {
         registerStaticTexture("Plane_Icon", "UI/GamePlay/Plane.png");
 
         // --- Peluru Enemy (EnemyBullet1..7) ---
-        for (int i = 1; i <= 7; i++) {
+        for (int i = 1; i <= 10; i++) {
             registerStaticTexture("enemy_bullet_" + i, "Bullet/Enemy/EnemyBullet" + i + ".png");
         }
 
@@ -549,7 +548,6 @@ public class AssetManager implements Disposable {
 
     }
 
-    @Override
     public void dispose() {
         for (Texture texture : textureMap.values()) {
             if (texture != null) {
@@ -560,6 +558,6 @@ public class AssetManager implements Disposable {
         animationMap.clear();
         textureRegionMap.clear();
 
-        instance = null;   // getInstance() berikutnya membuat manager baru
+        instance = null;   // next getInstance() builds a fresh manager
     }
 }

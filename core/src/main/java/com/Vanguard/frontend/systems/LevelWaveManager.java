@@ -2,9 +2,7 @@ package com.Vanguard.frontend.systems;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
-import com.Vanguard.frontend.objects.bosses.Aethelgard;
-import com.Vanguard.frontend.objects.bosses.Dreadnought;
-import com.Vanguard.frontend.objects.bosses.Overlord;
+import com.Vanguard.frontend.objects.bosses.*;
 import com.Vanguard.frontend.objects.enemies.Betty;
 import com.Vanguard.frontend.objects.enemies.Bouncer;
 import com.Vanguard.frontend.objects.enemies.Bunker;
@@ -201,13 +199,27 @@ public class LevelWaveManager {
     public Dreadnought spawnDreadnought() {
         float w = getScreenWidth();
         float h = getScreenHeight();
-        return register(ObjectFactory.createDreadnought((w - 96f) / 2f, h - 96f, w, h));
+        return register(ObjectFactory.createDreadnought((w - 203f) / 2f, h - 96f, w, h));
     }
 
     public Aethelgard spawnAethelgard() {
         float w = getScreenWidth();
         float h = getScreenHeight();
         return register(ObjectFactory.createAethelgard((w - 120f) / 2f, h - 182f, player, w, h));
+    }
+
+    public SkyFortress spawnSkyFortress() {
+        float w = getScreenWidth();
+        float h = getScreenHeight();
+        return register(ObjectFactory.createSkyFortress((w - 230f) / 2f, h - 200f - 20f, w, h));
+    }
+
+    public LostVanguard spawnLostVanguard() {
+        float w = getScreenWidth();
+        float h = getScreenHeight();
+        return register(ObjectFactory.createLostVanguard(
+            (w - 48f) / 2f, h - 68f, player, w, h,
+            bulletManager::getActivePlayerBullets));
     }
 
     public float getScreenWidth() {
@@ -245,6 +257,18 @@ public class LevelWaveManager {
             if (!enemy.isSummoning() && enemy.getShootingPattern() != null && enemy.canShoot(delta)) {
                 enemy.shootBullet(bulletManager);
                 AudioManager.getInstance().playSound(AudioManager.SFX_ENEMY_SHOOT);
+            }
+        }
+
+        List<Object[]> summons = new ArrayList<>();
+        for (Enemy e : enemies) {
+            if (e instanceof SkyFortress f) summons.addAll(f.pollSummons());
+        }
+        for (Object[] s : summons) {
+            float sx = (Float) s[0], sy = (Float) s[1];
+            switch ((SkyFortress.SummonType) s[2]) {
+                case INTERCEPTOR -> spawnInterceptor(sx, sy);
+                default -> spawnFighter(sx, sy);
             }
         }
     }

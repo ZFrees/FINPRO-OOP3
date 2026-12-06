@@ -22,6 +22,8 @@ public class EnemyWaveState implements WaveState {
         return switch (stage) {
             case 2 -> new Stage2WaveState();
             case 3 -> new Stage3WaveState();
+            case 4 -> new Stage4WaveState();
+            case 5 -> new Stage5WaveState();
             default -> new EnemyWaveState();
         };
     }

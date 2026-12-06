@@ -49,8 +49,8 @@ public class Overlord extends Boss {
                     .withFirstTarget(screenWidth / 2f - WIDTH / 2f, holdY)
                     .withLookTarget(target, 270f));
                 setShootingPattern(CompositeShootingPattern.parallel()
-                    .add(new AimedShot(500f, 10, target).withSpread(30f))
-                    .addEvery(new AimedSpreadShot(250f, 6, 80f, 10, target)
+                    .add(new AimedShot(500f, 2, target).withSpread(30f))
+                    .addEvery(new AimedSpreadShot(250f, 6, 80f, 3, target)
                         .withBulletMovement(new HomingBulletMovement(List.of(target), 500f, 50f, 3f)), 4));
                 setBurst(16, 0.025f, 1.5f);
             }
@@ -58,7 +58,7 @@ public class Overlord extends Boss {
                 setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 180f, 1f, 2f)
                     .withLookTarget(target, 270f));
                 setShootingPattern(CompositeShootingPattern.parallel()
-                    .add(new AimedShot(375f, 10, target).withSpread(30f))
+                    .add(new AimedShot(375f, 2, target).withSpread(30f))
                     .addEvery(new AimedSpreadShot(600f, 2, 60f, 10, target), 2));
                 setBurst(36, 0.03f, 2.25f);
                 startTransition();
@@ -68,9 +68,9 @@ public class Overlord extends Boss {
                     .withYRange(screenHeight - 80f, screenHeight - 120f)
                     .withLookTarget(target, 270f));
                 setShootingPattern(CompositeShootingPattern.parallel()
-                    .add(new AimedSpreadShot(200f, 18, 150f, 5, target))
-                    .add(new AimedSpreadShot(400f, 10, 150f, 5, target))
-                    .addEvery(new AimedSpreadShot(400f, 3, 150f, 10, target)
+                    .add(new AimedSpreadShot(200f, 18, 150f, 2, target))
+                    .add(new AimedSpreadShot(400f, 10, 150f, 2, target))
+                    .addEvery(new AimedSpreadShot(400f, 3, 150f, 3, target)
                         .withBulletMovement(new BouncingBulletMovement(0f, w, 0f, h, 4)
                             .withWalls(true, true, true, true)), 3)
                 );

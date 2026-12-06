@@ -62,13 +62,14 @@ public class Player extends EntityShooter {
     public static final int MAX_ABILITY_LEVEL = 3;
     public static final float BOOST_DURATION = 3.5f;
 
-    /** Damage musuh ditulis dalam skala 10x (peluru 10, tabrakan 50); HP player 5 sehingga dikonversi. */
+    /** Damage peluru musuh kini langsung dalam skala HP 5 (1-3). Nilai skala lama (>=10) tetap dikonversi. */
     public static int bulletDamageToHp(int enemyDamage) {
-        return Math.max(1, Math.round(enemyDamage / 10f));
+        int hp = enemyDamage >= 10 ? Math.round(enemyDamage / 10f) : enemyDamage;
+        return Math.max(1, Math.min(3, hp));
     }
 
     public static int contactDamageToHp(int enemyDamage) {
-        return Math.max(1, Math.round(enemyDamage / 25f));
+        return Math.max(1, Math.min(3, Math.round(enemyDamage / 25f)));
     }
 
     // Konfigurasi Afterimage Trail saat Slow Motion aktif
@@ -144,15 +145,15 @@ public class Player extends EntityShooter {
         for (int level = 1; level <= MAX_LEVEL; level++) {
             float spread = MAX_SPREAD_DEG * (level - 1) / (MAX_LEVEL - 1);
             result[WEAPON_SPRAY][level - 1] =
-                new SpreadShot(BULLET_SPEED, 2 * level - 1, spread, BULLET_DAMAGE * 2, 0f, null, null, "bullet_vulcan");
+                new SpreadShot(BULLET_SPEED, 2 * level - 1, spread, BULLET_DAMAGE, 0f, null, null, "bullet_vulcan");
 
             result[WEAPON_STRAIGHT][level - 1] =
-                new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE * 3,
+                new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE,
                     STRAIGHT_SPACING, null, null, STRAIGHT_SPRITE);
 
             int plasmaDamage = BULLET_DAMAGE + (level - 1) / 8;
             result[WEAPON_PLASMA][level - 1] =
-                new FrontShot(1220f + (level - 1) * 15f, plasmaDamage / 2, PLASMA_SPRITE);
+                new FrontShot(1220f + (level - 1) * 15f, plasmaDamage, PLASMA_SPRITE);
         }
         return result;
     }
@@ -709,7 +710,7 @@ public class Player extends EntityShooter {
     public void takeDamage(int damage, BulletManager bulletManager, List<GameObject> entities) {
         if (invulnerableTimer > 0f || hasActiveShield()) return;
         takeDamage(damage);
-        if (bulletManager != null && this.hp > 0) {
+        if (bulletManager != null && this.hp == 0) {
             bulletManager.clearEnemyBullets(entities);
         }
     }

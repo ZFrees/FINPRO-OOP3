@@ -2,11 +2,8 @@ package com.Vanguard.frontend.systems;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
+import com.Vanguard.frontend.objects.bosses.*;
 import com.Vanguard.frontend.objects.bullets.Bullet;
-import com.Vanguard.frontend.objects.bosses.Aethelgard;
-import com.Vanguard.frontend.objects.bosses.Boss;
-import com.Vanguard.frontend.objects.bosses.Dreadnought;
-import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.enemies.Betty;
 import com.Vanguard.frontend.objects.enemies.Bouncer;
 import com.Vanguard.frontend.objects.enemies.Bunker;
@@ -262,6 +259,8 @@ public class StageFacade {
                 if (enemy instanceof Overlord) e.type = "Overlord";
                 else if (enemy instanceof Aethelgard) e.type = "Aethelgard";
                 else if (enemy instanceof Dreadnought) e.type = "Dreadnought";
+                else if (enemy instanceof SkyFortress) e.type = "SkyFortress";
+                else if (enemy instanceof LostVanguard) e.type = "LostVanguard";
                 else if (enemy instanceof Fighter) e.type = "Fighter";
                 else if (enemy instanceof Betty) e.type = "Betty";
                 else if (enemy instanceof Bouncer) e.type = "Bouncer";
@@ -363,6 +362,10 @@ public class StageFacade {
             case "Dreadnought" -> enemy = ObjectFactory.createDreadnought(e.x, e.y, getPlayfieldWidth(), getPlayfieldHeight());
             case "Aethelgard" -> enemy = ObjectFactory.createAethelgard(e.x, e.y, player, getPlayfieldWidth(), getPlayfieldHeight());
             case "Overlord" -> enemy = ObjectFactory.createOverlord(e.x, e.y, player, getPlayfieldWidth(), getPlayfieldHeight());
+            case "SkyFortress" -> enemy = ObjectFactory.createSkyFortress(e.x, e.y, getPlayfieldWidth(), getPlayfieldHeight());
+            case "LostVanguard" -> enemy = ObjectFactory.createLostVanguard(
+                e.x, e.y, player, getPlayfieldWidth(), getPlayfieldHeight(),
+                bulletManager::getActivePlayerBullets);
             case "ItemBox" -> {
                 ItemBox box = ObjectFactory.createItemBox(e.x, e.y, e.missileBoxM);
                 if (e.itemDrop != null) {
@@ -457,6 +460,8 @@ public class StageFacade {
         return switch (stage) {
             case 2 -> "map_2";
             case 3 -> "map_3";
+            case 4 -> "map_2";   // belum ada gambar khusus: pakai ulang GameMap2
+            case 5 -> "map_3";   // belum ada gambar khusus: pakai ulang GameMap3
             default -> "map_main";
         };
     }
