@@ -15,6 +15,7 @@ import com.Vanguard.frontend.objects.specials.MissileWeapon;
 import com.Vanguard.frontend.objects.specials.Shield;
 import com.Vanguard.frontend.objects.specials.SlowMotion;
 import com.Vanguard.frontend.objects.specials.SpecialAttack;
+import com.Vanguard.frontend.objects.specials.SpecialUpgrade;
 import com.Vanguard.frontend.objects.specials.SpecialWeapon;
 import com.Vanguard.frontend.objects.specials.WingmanSupport;
 import com.Vanguard.frontend.observers.GameObserver;
@@ -37,14 +38,16 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 
 public class Player extends EntityShooter {
     public enum PowerUpAbility {
         SHIELD,
         SLOW_MOTION,
-        WINGMAN_SUPPORT
+        WINGMAN_SUPPORT,
+        ROCKET,
+        MISSILE
     }
 
     private static final class AfterimageNode {
@@ -57,12 +60,12 @@ public class Player extends EntityShooter {
         }
     }
 
-    public static final int MAX_PLAYER_HP = 5;
-    public static final int MAX_POWERUP_STACK = 3;
+    public static final int MAX_PLAYER_HP = 7;
+    public static final int MAX_POWERUP_STACK = 5;
     public static final int MAX_ABILITY_LEVEL = 3;
     public static final float BOOST_DURATION = 3.5f;
 
-    /** Damage peluru musuh kini langsung dalam skala HP 5 (1-3). Nilai skala lama (>=10) tetap dikonversi. */
+    /** Damage peluru musuh dalam skala HP 7 (1-3). Nilai skala lama (>=10) tetap dikonversi. */
     public static int bulletDamageToHp(int enemyDamage) {
         int hp = enemyDamage >= 10 ? Math.round(enemyDamage / 10f) : enemyDamage;
         return Math.max(1, Math.min(3, hp));
@@ -101,6 +104,7 @@ public class Player extends EntityShooter {
     private final List<SpecialWeapon> specialWeapons = new ArrayList<>();
     private int specialIndex = 0;
     private final List<GameObserver> observers = new ArrayList<>();
+    private final List<SpecialAttack> activeAbilityAttacks = new ArrayList<>();
 
     public static final int MAX_LEVEL = 10;
     private static final float MAX_SPREAD_DEG = 120f;
@@ -126,13 +130,14 @@ public class Player extends EntityShooter {
     private int missileLevel = 0;
     private boolean homingMissileMode = true;
 
-    // PowerUp stack (maksimal 3), level masing-masing ability (1..3), dan instance ability aktif (maksimal 1 aktif)
+    // PowerUp stack (maksimal 5), level masing-masing ability (1..3), dan instance ability aktif (maksimal 1 aktif)
     private final Deque<PowerUpAbility> powerUpQueue = new ArrayDeque<>();
     private final EnumMap<PowerUpAbility, Integer> abilityLevels = new EnumMap<>(PowerUpAbility.class);
 
     private Shield activeShield;
     private SlowMotion activeSlowMotion;
     private WingmanSupport activeWingman;
+    private boolean pendingInitialBulletConvert = false;
     private float boostTimer = 0f;
 
     private final Deque<AfterimageNode> slowMoTrail = new ArrayDeque<>(MAX_AFTERIMAGES);
@@ -145,15 +150,15 @@ public class Player extends EntityShooter {
         for (int level = 1; level <= MAX_LEVEL; level++) {
             float spread = MAX_SPREAD_DEG * (level - 1) / (MAX_LEVEL - 1);
             result[WEAPON_SPRAY][level - 1] =
-                new SpreadShot(BULLET_SPEED, 2 * level - 1, spread, BULLET_DAMAGE, 0f, null, null, "bullet_vulcan");
+                new SpreadShot(BULLET_SPEED, 2 * level - 1, spread, BULLET_DAMAGE * 2, 0f, null, null, "bullet_vulcan");
 
             result[WEAPON_STRAIGHT][level - 1] =
-                new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE,
+                new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE * 3,
                     STRAIGHT_SPACING, null, null, STRAIGHT_SPRITE);
 
             int plasmaDamage = BULLET_DAMAGE + (level - 1) / 8;
             result[WEAPON_PLASMA][level - 1] =
-                new FrontShot(1220f + (level - 1) * 15f, plasmaDamage, PLASMA_SPRITE);
+                new FrontShot(1220f + (level - 1) * 15f, plasmaDamage / 2, PLASMA_SPRITE);
         }
         return result;
     }
@@ -280,13 +285,27 @@ public class Player extends EntityShooter {
         }
     }
 
-    public void updateActiveWingman(float delta, List<GameObject> entities) {
+    public void updateActiveAbilities(float delta, List<GameObject> entities) {
         if (activeWingman != null) {
             activeWingman.update(delta, entities);
             if (activeWingman.isFinished()) {
                 activeWingman = null;
             }
         }
+
+        Iterator<SpecialAttack> iter = activeAbilityAttacks.iterator();
+        while (iter.hasNext()) {
+            SpecialAttack attack = iter.next();
+            attack.update(delta);
+            attack.checkHits(entities, this);
+            if (attack.isFinished()) {
+                iter.remove();
+            }
+        }
+    }
+
+    public void clearActiveAbilityAttacks() {
+        activeAbilityAttacks.clear();
     }
 
     private void updateSlowMoAfterimages(float delta) {
@@ -336,12 +355,13 @@ public class Player extends EntityShooter {
         this.y = Math.max(minY, Math.min(maxY, this.y));
     }
 
-    /** True jika salah satu dari Shield, SlowMotion, atau WingmanSupport sedang aktif di layar. */
+    /** True jika salah satu dari 5 ability sedang aktif di layar. */
     public boolean hasAnyAbilityActive() {
         boolean shieldOn = activeShield != null && !activeShield.isFinished();
         boolean slowOn = activeSlowMotion != null && !activeSlowMotion.isFinished();
         boolean wingmanOn = activeWingman != null && !activeWingman.isFinished();
-        return shieldOn || slowOn || wingmanOn;
+        boolean specialAttackOn = !activeAbilityAttacks.isEmpty();
+        return shieldOn || slowOn || wingmanOn || specialAttackOn;
     }
 
     /** Mengaktifkan ability berikutnya HANYA jika belum ada ability lain yang sedang aktif. */
@@ -356,15 +376,42 @@ public class Player extends EntityShooter {
         if (ability == null) return false;
 
         int lvl = getAbilityLevel(ability);
+        float originX = this.x + (getEffectiveWidth() / 2f);
+        float originY = this.y + getEffectiveHeight();
+
         switch (ability) {
-            case SHIELD -> this.activeShield = new Shield(this, lvl);
+            case SHIELD -> {
+                this.activeShield = new Shield(this, lvl);
+                this.pendingInitialBulletConvert = true;
+            }
             case SLOW_MOTION -> {
                 this.activeSlowMotion = new SlowMotion(this, lvl);
                 this.slowMoTrail.clear();
                 this.slowMoTrail.addLast(new AfterimageNode(this.x, this.y));
                 this.afterimageSampleTimer = 0f;
+                this.pendingInitialBulletConvert = true;
             }
             case WINGMAN_SUPPORT -> this.activeWingman = new WingmanSupport(this, playfieldWidth, playfieldHeight, lvl);
+            case ROCKET -> {
+                BombWeapon rocketWeapon = findBomb();
+                if (rocketWeapon == null) rocketWeapon = new BombWeapon();
+                rocketWeapon.setLevel(lvl);
+                SpecialAttack rocketAttack = rocketWeapon.fire(originX, originY, this.power);
+                if (rocketAttack != null) {
+                    activeAbilityAttacks.add(rocketAttack);
+                    AudioManager.getInstance().playSound(AudioManager.SFX_PLAYER_SPECIAL);
+                }
+            }
+            case MISSILE -> {
+                MissileWeapon missileWeapon = findMissile();
+                if (missileWeapon == null) missileWeapon = new MissileWeapon();
+                missileWeapon.setLevel(lvl);
+                SpecialAttack missileAttack = missileWeapon.fire(originX, originY, this.power);
+                if (missileAttack != null) {
+                    activeAbilityAttacks.add(missileAttack);
+                    AudioManager.getInstance().playSound(AudioManager.SFX_PLAYER_SPECIAL);
+                }
+            }
         }
         return true;
     }
@@ -401,9 +448,11 @@ public class Player extends EntityShooter {
         return boostTimer > 0f;
     }
 
-    public boolean canConvertEnemyBulletsToPoints() {
-        boolean shieldConverts = hasActiveShield() && !activeShield.canParry();
-        return shieldConverts || isSlowMotionActive();
+    /** Mengembalikan true satu kali tepat saat Shield atau Slow Motion baru diaktifkan. */
+    public boolean consumeInitialBulletConversion() {
+        if (!pendingInitialBulletConvert) return false;
+        pendingInitialBulletConvert = false;
+        return true;
     }
 
     public boolean canPickPowerUp() {
@@ -415,8 +464,15 @@ public class Player extends EntityShooter {
     }
 
     public void setAbilityLevel(PowerUpAbility ability, int level) {
-        if (ability != null) {
-            abilityLevels.put(ability, MathUtils.clamp(level, 1, MAX_ABILITY_LEVEL));
+        if (ability == null) return;
+        int clamped = MathUtils.clamp(level, 1, MAX_ABILITY_LEVEL);
+        abilityLevels.put(ability, clamped);
+        if (ability == PowerUpAbility.ROCKET) {
+            BombWeapon b = findBomb();
+            if (b != null) b.setLevel(clamped);
+        } else if (ability == PowerUpAbility.MISSILE) {
+            MissileWeapon m = findMissile();
+            if (m != null) m.setLevel(clamped);
         }
     }
 
@@ -424,6 +480,56 @@ public class Player extends EntityShooter {
         if (ability != null) {
             setAbilityLevel(ability, getAbilityLevel(ability) + 1);
         }
+    }
+
+    // ---- Level special weapon (dinaikkan lewat sesi belanja) ----
+
+    private BombWeapon findBomb() {
+        for (SpecialWeapon w : specialWeapons) if (w instanceof BombWeapon b) return b;
+        return null;
+    }
+
+    private MissileWeapon findMissile() {
+        for (SpecialWeapon w : specialWeapons) if (w instanceof MissileWeapon m) return m;
+        return null;
+    }
+
+    public int getSpecialLevel(SpecialUpgrade which) {
+        return switch (which) {
+            case BOMB -> getAbilityLevel(PowerUpAbility.ROCKET);
+            case MISSILE -> getAbilityLevel(PowerUpAbility.MISSILE);
+            case SHIELD -> getAbilityLevel(PowerUpAbility.SHIELD);
+            case SLOW_MOTION -> getAbilityLevel(PowerUpAbility.SLOW_MOTION);
+            case WINGMAN -> getAbilityLevel(PowerUpAbility.WINGMAN_SUPPORT);
+        };
+    }
+
+    public void setSpecialLevel(SpecialUpgrade which, int level) {
+        int lvl = MathUtils.clamp(level, 1, SpecialUpgrade.MAX_LEVEL);
+        switch (which) {
+            case BOMB -> setAbilityLevel(PowerUpAbility.ROCKET, lvl);
+            case MISSILE -> setAbilityLevel(PowerUpAbility.MISSILE, lvl);
+            case SHIELD -> setAbilityLevel(PowerUpAbility.SHIELD, lvl);
+            case SLOW_MOTION -> setAbilityLevel(PowerUpAbility.SLOW_MOTION, lvl);
+            case WINGMAN -> setAbilityLevel(PowerUpAbility.WINGMAN_SUPPORT, lvl);
+        }
+    }
+
+    public boolean isSpecialMaxed(SpecialUpgrade which) {
+        return getSpecialLevel(which) >= SpecialUpgrade.MAX_LEVEL;
+    }
+
+    /** Menaikkan satu level; false jika sudah level maksimal (3). */
+    public boolean upgradeSpecial(SpecialUpgrade which) {
+        if (which == null || isSpecialMaxed(which)) return false;
+        setSpecialLevel(which, getSpecialLevel(which) + 1);
+        return true;
+    }
+
+    /** True jika masih ada special weapon yang belum level maksimal. */
+    public boolean hasUpgradableSpecial() {
+        for (SpecialUpgrade u : SpecialUpgrade.values()) if (!isSpecialMaxed(u)) return true;
+        return false;
     }
 
     public List<PowerUpAbility> getQueuedPowerUps() {
@@ -467,7 +573,7 @@ public class Player extends EntityShooter {
             float effectiveMissileInterval = MISSILE_INTERVAL * fireRateMultiplier;
             if (missileLevel > 0 && lastMissile >= effectiveMissileInterval) {
                 lastMissile = 0f;
-                int missileDamage = (2 + missileLevel) * BULLET_DAMAGE/4;
+                int missileDamage = (2 + missileLevel) * BULLET_DAMAGE / 4;
                 float missileSpeed = 290f + missileLevel * 25f;
                 float missileOriginY = this.y + getEffectiveHeight() * 0.5f;
 
@@ -611,9 +717,12 @@ public class Player extends EntityShooter {
         }
     }
 
-    public void renderActiveWingman(SpriteBatch targetBatch) {
+    public void renderActiveAbilities(SpriteBatch targetBatch) {
         if (hasActiveWingman()) {
             activeWingman.render(targetBatch);
+        }
+        for (SpecialAttack attack : activeAbilityAttacks) {
+            attack.render(targetBatch);
         }
     }
 
@@ -734,7 +843,7 @@ public class Player extends EntityShooter {
 
             case POWERUP, POWERUPS -> {
                 if (!canPickPowerUp()) {
-                    return; // Kuota ability (3) penuh -> item tidak diambil dan terus turun
+                    return; // Kuota ability (5) penuh -> item tidak diambil dan terus turun
                 }
                 PowerUpAbility[] abilities = PowerUpAbility.values();
                 PowerUpAbility picked = abilities[MathUtils.random(abilities.length - 1)];
@@ -803,6 +912,7 @@ public class Player extends EntityShooter {
         this.activeShield = null;
         this.activeSlowMotion = null;
         this.activeWingman = null;
+        this.activeAbilityAttacks.clear();
         this.slowMoTrail.clear();
         this.afterimageSampleTimer = 0f;
         this.boostTimer = 0f;
@@ -811,6 +921,7 @@ public class Player extends EntityShooter {
         this.grazeCount = 0;
         this.invulnerableTimer = 0f;
         this.active = true;
+        this.pendingInitialBulletConvert = false;
         notifyObservers();
     }
 
@@ -890,6 +1001,8 @@ public class Player extends EntityShooter {
         public float boostTimer;
         public ArrayList<String> powerUps = new ArrayList<>();
         public ArrayList<Integer> abilityLevelValues = new ArrayList<>();
+        public int bombLevel = 1;
+        public int missileWeaponLevel = 1;
 
         public State() {
         }
@@ -924,6 +1037,8 @@ public class Player extends EntityShooter {
         for (PowerUpAbility ability : PowerUpAbility.values()) {
             st.abilityLevelValues.add(getAbilityLevel(ability));
         }
+        st.bombLevel = getAbilityLevel(PowerUpAbility.ROCKET);
+        st.missileWeaponLevel = getAbilityLevel(PowerUpAbility.MISSILE);
         return st;
     }
 
@@ -950,6 +1065,8 @@ public class Player extends EntityShooter {
             ? 0 : st.specialIndex;
         this.lastSpecial = st.lastSpecial;
         this.invulnerableTimer = Math.max(0f, st.invulnerableTimer);
+        this.pendingInitialBulletConvert = false;
+        this.activeAbilityAttacks.clear();
 
         resetAbilityLevels();
         if (st.abilityLevelValues != null && !st.abilityLevelValues.isEmpty()) {
@@ -957,6 +1074,9 @@ public class Player extends EntityShooter {
             for (int i = 0; i < all.length && i < st.abilityLevelValues.size(); i++) {
                 setAbilityLevel(all[i], st.abilityLevelValues.get(i));
             }
+        } else {
+            setAbilityLevel(PowerUpAbility.ROCKET, st.bombLevel);
+            setAbilityLevel(PowerUpAbility.MISSILE, st.missileWeaponLevel);
         }
 
         this.activeShield = null;

@@ -29,8 +29,8 @@ public class CollisionReferee {
             activeShield.handleParryCollisions(entities, bulletManager, newDrops);
         }
 
-        // 1. Konversi peluru musuh aktif menjadi item_points jika Shield (non-parry) atau Slow Motion aktif
-        if (player.canConvertEnemyBulletsToPoints() && !bulletManager.getActiveEnemyBullets().isEmpty()) {
+        // 1. Konversi peluru musuh yang sudah aktif TEPAT saat Shield atau Slow Motion baru diaktifkan
+        if (player.consumeInitialBulletConversion() && !bulletManager.getActiveEnemyBullets().isEmpty()) {
             List<Bullet> enemyBulletsSnapshot = new ArrayList<>(bulletManager.getActiveEnemyBullets());
             for (Bullet enemyBullet : enemyBulletsSnapshot) {
                 if (!enemyBullet.isDestroyed()) {
@@ -91,7 +91,6 @@ public class CollisionReferee {
 
             if (entity instanceof Item item) {
                 ItemType type = item.getItemType();
-                // Jika kuota ability (maks 3) sudah penuh, item POWERUP tidak dapat diambil
                 if ((type == ItemType.POWERUP || type == ItemType.POWERUPS) && !player.canPickPowerUp()) {
                     continue;
                 }
