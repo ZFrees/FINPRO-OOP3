@@ -71,7 +71,7 @@ public class CollisionReferee {
             if (!player.isDestroyed()) {
                 if (Intersector.overlapConvexPolygons(bullet.getCoreHitbox(), player.getCoreHitBox())) {
                     bulletManager.explode(bullet);
-                    player.takeDamage(Math.max(1, bullet.getDamage()), bulletManager, entities);
+                    player.takeDamage(Player.bulletDamageToHp(bullet.getDamage()), bulletManager, newDrops);
                     break;
                 } else if (!bullet.hasBeenGrazed()
                     && Intersector.overlapConvexPolygons(bullet.getCoreHitbox(), player.getGrazeHitbox())) {
@@ -95,7 +95,7 @@ public class CollisionReferee {
             if (entity instanceof Enemy enemy && enemy.isCollidable() && !enemy.isSummoning() && !player.isDestroyed()) {
                 if (Intersector.overlapConvexPolygons(player.getCoreHitBox(), enemy.getCoreHitbox())) {
                     if (enemy.handleCCD()) {
-                        player.takeDamage(Math.max(1, enemy.getDamage()), bulletManager, entities);
+                        player.takeDamage(Player.contactDamageToHp(enemy.getDamage()), bulletManager, newDrops);
                     }
                 }
             }

@@ -21,7 +21,7 @@ public class Bullet extends GameObject {
     private float angle = 90f;
     private BulletMovementPattern movementPattern = DEFAULT_MOVEMENT;
 
-    public Bullet(float x, float y, int damage, float speed, SpriteBatch batch, Texture texture, BulletType bulletType){
+    public Bullet(float x, float y, int damage, float speed, SpriteBatch batch, Texture texture, BulletType bulletType) {
         super(x, y, 8, 8, speed, batch, texture);
         this.vx = 0;
         this.vy = speed;
@@ -96,15 +96,25 @@ public class Bullet extends GameObject {
     }
 
     @Override
-    public void update(float delta){
+    public void update(float delta) {
         super.update(delta);
-        this.stateTime += delta;
+        float prevX = this.x;
+        float prevY = this.y;
+
         if (movementPattern != null) {
             movementPattern.move(this, delta);
         } else {
             this.x += vx * delta;
             this.y += vy * delta;
         }
+
+        // Perbarui sudut rotasi mengikuti arah gerak aktual (penting untuk HomingBulletMovement / Plasma)
+        float dx = this.x - prevX;
+        float dy = this.y - prevY;
+        if (dx * dx + dy * dy > 0.0001f) {
+            this.angle = (float) Math.toDegrees(Math.atan2(dy, dx));
+        }
+
         if (this.shotHitbox != null) {
             this.shotHitbox.setPosition(this.x, this.y);
         }

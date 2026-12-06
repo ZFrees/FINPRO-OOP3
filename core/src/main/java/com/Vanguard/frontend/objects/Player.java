@@ -54,6 +54,15 @@ public class Player extends EntityShooter {
     public static final int MAX_PLAYER_HP = 5;
     public static final float BOOST_DURATION = 3.5f;
 
+    /** Damage musuh ditulis dalam skala 10x (peluru 10, tabrakan 50); HP player 5 sehingga dikonversi. */
+    public static int bulletDamageToHp(int enemyDamage) {
+        return Math.max(1, Math.round(enemyDamage / 10f));
+    }
+
+    public static int contactDamageToHp(int enemyDamage) {
+        return Math.max(1, Math.round(enemyDamage / 25f));
+    }
+
     // Konfigurasi Afterimage Trail saat Slow Motion aktif (3 bayangan: jauh -> sedang -> dekat)
     private static final int MAX_AFTERIMAGES = 3;
     private static final float AFTERIMAGE_SAMPLE_INTERVAL = 0.035f;

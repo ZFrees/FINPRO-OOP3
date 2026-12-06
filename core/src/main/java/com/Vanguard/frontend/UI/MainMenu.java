@@ -8,13 +8,12 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
 import java.util.List;
 
 /**
- * Menu utama (Menu_Utama.jpg): Start Game, Load Game, Exit Game, ikon Settings,
+ * Menu utama (Menu_Utama.png): Start Game, Load Game, Exit Game, Settings Audio,
  * papan skor online (Top 5), dan kolom nama pemain yang dipakai saat skor dikirim ke leaderboard.
  */
 public class MainMenu {
@@ -43,7 +42,6 @@ public class MainMenu {
         try {
             saved = Gdx.app.getPreferences(PREFS).getString(PREF_NAME, "Player");
         } catch (Exception ignored) {
-            // preferensi tidak terbaca -> pakai nama bawaan
         }
         playerName.append(saved);
     }
@@ -77,7 +75,6 @@ public class MainMenu {
             prefs.putString(PREF_NAME, getPlayerName());
             prefs.flush();
         } catch (Exception ignored) {
-            // gagal menyimpan nama bukan masalah fatal
         }
     }
 
@@ -91,7 +88,6 @@ public class MainMenu {
         batch.draw(background, 0, 0, UiSpace.WIDTH, UiSpace.HEIGHT);
         drawLeaderboard();
         drawNameField();
-        drawDebugHitbox(SettingsMenu.MAIN_MENU_ICON);
         if (messageTimer > 0f && !message.isEmpty()) {
             font.setColor(Color.YELLOW);
             font.draw(batch, message, 0, 100f, UiSpace.WIDTH, com.badlogic.gdx.utils.Align.center, false);
@@ -104,16 +100,9 @@ public class MainMenu {
             if (UiSpace.BUTTON_1.contains(p)) return Action.START;
             if (UiSpace.BUTTON_2.contains(p)) return Action.LOAD;
             if (UiSpace.BUTTON_3.contains(p)) return Action.EXIT;
-            if (SettingsMenu.MAIN_MENU_ICON.contains(p)) return Action.SETTINGS;
+            if (UiSpace.SETTINGS_BUTTON.contains(p)) return Action.SETTINGS;
         }
         return Action.NONE;
-    }
-
-    private void drawDebugHitbox(Rectangle r) {
-        if (!SettingsMenu.DEBUG_HITBOXES) return;
-        batch.setColor(1f, 0f, 0f, 0.35f);
-        batch.draw(pixel, r.x, r.y, r.width, r.height);
-        batch.setColor(Color.WHITE);
     }
 
     private void drawLeaderboard() {

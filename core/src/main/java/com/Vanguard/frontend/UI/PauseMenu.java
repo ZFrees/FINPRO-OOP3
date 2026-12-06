@@ -46,6 +46,7 @@ public class PauseMenu {
             if (UiSpace.BUTTON_2.contains(p)) return Action.SAVE;
             if (UiSpace.BUTTON_3.contains(p)) return Action.EXIT;
             if (SettingsMenu.PAUSE_MENU_ICON.contains(p)) return Action.SETTINGS;
+            if (UiSpace.SETTINGS_BUTTON.contains(p)) return Action.SETTINGS;
         }
         return Action.NONE;
     }

@@ -17,6 +17,15 @@ public class EnemyWaveState implements WaveState {
     protected float spawnTimer = 0f;
     protected float spawnDelay = 2f;
 
+    /** Membuat state wave musuh untuk stage 1..3 (stage di luar rentang dianggap stage 1). */
+    public static EnemyWaveState forStage(int stage) {
+        return switch (stage) {
+            case 2 -> new Stage2WaveState();
+            case 3 -> new Stage3WaveState();
+            default -> new EnemyWaveState();
+        };
+    }
+
     public int getStage() { return 1; }
     protected int totalWaves() { return TOTAL_WAVES; }
     protected WaveState nextState() { return new BossWaveState(getStage()); }

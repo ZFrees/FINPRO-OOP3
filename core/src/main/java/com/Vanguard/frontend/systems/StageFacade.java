@@ -3,6 +3,9 @@ package com.Vanguard.frontend.systems;
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.bullets.Bullet;
+import com.Vanguard.frontend.objects.bosses.Aethelgard;
+import com.Vanguard.frontend.objects.bosses.Boss;
+import com.Vanguard.frontend.objects.bosses.Dreadnought;
 import com.Vanguard.frontend.objects.bosses.Overlord;
 import com.Vanguard.frontend.objects.enemies.Betty;
 import com.Vanguard.frontend.objects.enemies.Bouncer;
@@ -22,7 +25,7 @@ import com.Vanguard.frontend.objects.specials.WingmanSupport;
 import com.Vanguard.frontend.observers.GameObserver;
 import com.Vanguard.frontend.states.BossWaveState;
 import com.Vanguard.frontend.states.EnemyWaveState;
-import com.Vanguard.frontend.states.Stage2WaveState;
+import com.Vanguard.frontend.states.WaveState;
 import com.Vanguard.frontend.states.StageClearState;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
@@ -57,9 +60,16 @@ public class StageFacade {
     private final Player player;
     private LevelWaveManager waveManager;
     private TextureRegion backgroundRegion;   // latar stage (lihat drawBackground)
-    private String backgroundKey = "";
+    private String displayedMapKey = null;    // peta yang sedang digambar (null = belum ada; langsung tampil terang)
+    private float backgroundFade = 1f;        // 0 = hitam, 1 = terang penuh (lihat updateBackgroundFade)
+    private int lastStageNumber = 1;          // dipakai saat state tidak membawa nomor stage (StageClear)
     private float backgroundScroll = 0f;      // piksel layar yang sudah tergulir
     private static final float BACKGROUND_SCROLL_SPEED = 40f;   // piksel layar per detik (Tank.GROUND_SPEED harus sama)
+    // Pergantian latar antar stage: gambar lama menggelap sampai hitam, lalu gambar baru muncul dari hitam.
+    // Fade-out sengaja lebih pendek dari jeda sesudah boss kalah (BossWaveState.OUTRO_DELAY = 3 dtk) supaya
+    // layar sudah hitam tepat saat stage berikutnya dimulai.
+    private static final float BACKGROUND_FADE_OUT_TIME = 2.5f;
+    private static final float BACKGROUND_FADE_IN_TIME = 2.0f;
 
     private float slowMoElapsed = SLOW_MO_DURATION;
     private float boxSpawnTimer = 5.5f;
@@ -82,6 +92,7 @@ public class StageFacade {
 
     public void update(float delta) {
         backgroundScroll += BACKGROUND_SCROLL_SPEED * delta;
+        updateBackgroundFade(delta);
         float width = getPlayfieldWidth();
         float height = getPlayfieldHeight();
 
@@ -284,6 +295,8 @@ public class StageFacade {
             if (entity instanceof Enemy enemy) {
                 GameSaveData.EnemySaveData e = new GameSaveData.EnemySaveData();
                 if (enemy instanceof Overlord) e.type = "Overlord";
+                else if (enemy instanceof Aethelgard) e.type = "Aethelgard";
+                else if (enemy instanceof Dreadnought) e.type = "Dreadnought";
                 else if (enemy instanceof Fighter) e.type = "Fighter";
                 else if (enemy instanceof Betty) e.type = "Betty";
                 else if (enemy instanceof Bouncer) e.type = "Bouncer";
@@ -339,14 +352,15 @@ public class StageFacade {
         slowMoElapsed = Math.max(0f, Math.min(SLOW_MO_DURATION, data.slowMoElapsed));
 
         waveManager = new LevelWaveManager(entities, bulletManager, player);
+        displayedMapKey = null;   // latar langsung tampil sesuai stage yang dimuat (tanpa fade)
 
-        Overlord restoredBoss = null;
+        Boss restoredBoss = null;
         for (GameSaveData.EnemySaveData e : data.enemies) {
             Enemy enemy = createEnemyFromSave(e);
             if (enemy == null) continue;
             enemy.restoreCombatState(e.hp, e.shootTimer, e.shotsFired, e.burstCount);
             waveManager.addRestored(enemy);
-            if (enemy instanceof Overlord overlord) restoredBoss = overlord;
+            if (enemy instanceof Boss boss) restoredBoss = boss;
         }
 
         for (GameSaveData.ItemSaveData i : data.items) {
@@ -360,11 +374,11 @@ public class StageFacade {
         }
 
         if ("BOSS".equals(data.waveState) && restoredBoss != null) {
-            waveManager.setState(new BossWaveState(restoredBoss));
+            waveManager.setState(new BossWaveState(Math.max(1, data.stage), restoredBoss));
         } else if ("BOSS".equals(data.waveState)) {
-            waveManager.setState(new BossWaveState());   // boss tidak ada di save -> spawn baru
+            waveManager.setState(new BossWaveState(Math.max(1, data.stage)));   // boss tidak ada di save -> spawn baru
         } else {
-            EnemyWaveState waveState = (data.stage == 2) ? new Stage2WaveState() : new EnemyWaveState();
+            EnemyWaveState waveState = EnemyWaveState.forStage(data.stage);
             waveManager.setState(waveState);
             waveState.restoreProgress(data.currentWave, data.spawnedInWave, data.waveSpawnTimer);
         }
@@ -385,6 +399,8 @@ public class StageFacade {
             case "Gunship" -> enemy = ObjectFactory.createGunship(e.x, e.y, name, maxHp);
             case "Tank" -> enemy = ObjectFactory.createTank(e.x, e.y, name, maxHp);
             case "Cruiser" -> enemy = ObjectFactory.createCruiser(e.x, e.y, name, maxHp);
+            case "Dreadnought" -> enemy = ObjectFactory.createDreadnought(e.x, e.y, getPlayfieldWidth(), getPlayfieldHeight());
+            case "Aethelgard" -> enemy = ObjectFactory.createAethelgard(e.x, e.y, player, getPlayfieldWidth(), getPlayfieldHeight());
             case "Overlord" -> enemy = ObjectFactory.createOverlord(e.x, e.y, player, getPlayfieldWidth(), getPlayfieldHeight());
             case "ItemBox" -> {
                 ItemBox box = ObjectFactory.createItemBox(e.x, e.y, e.missileBoxM);
@@ -466,34 +482,70 @@ public class StageFacade {
         render(batch, null);
     }
 
-    /** Peta latar per kelompok wave (GameMap, GameMap2, GameMap3 dari Jaysen); boss memakai peta terakhir. */
-    private String currentMapKey() {
-        if (waveManager.getCurrentState() instanceof EnemyWaveState ws) {
-            int wave = ws.getCurrentWave();
-            if (ws.getStage() == 1) return wave <= 2 ? "map_main" : "map_2";
-            return wave <= 2 ? "map_2" : "map_3";   // stage 2 placeholder
+    /** Nomor stage saat ini (1..3): stage = rangkaian wave musuh yang diakhiri satu boss. */
+    private int currentStageNumber() {
+        WaveState state = waveManager.getCurrentState();
+        if (state instanceof EnemyWaveState ws) {
+            lastStageNumber = ws.getStage();
+        } else if (state instanceof BossWaveState b) {
+            lastStageNumber = b.getStage();
         }
-        if (waveManager.getCurrentState() instanceof BossWaveState b) {
-            return b.getStage() == 1 ? "map_2" : "map_3";
+        return lastStageNumber;   // StageClear: tetap peta stage terakhir
+    }
+
+    /** Satu latar per stage: GameMap (stage 1), GameMap2 (stage 2), GameMap3 (stage 3). */
+    private static String mapKeyForStage(int stage) {
+        return switch (stage) {
+            case 2 -> "map_2";
+            case 3 -> "map_3";
+            default -> "map_main";
+        };
+    }
+
+    /**
+     * Mengatur kecerahan latar. Saat stage berganti, gambar lama menggelap perlahan sampai hitam; baru
+     * setelah hitam gambar diganti dan gambar stage berikutnya muncul dari hitam sampai terang penuh.
+     * Penggelapan sudah dimulai begitu boss kalah (sebelum stage berikutnya dimulai). Memakai delta
+     * asli (tidak terpengaruh Slow Motion).
+     */
+    private void updateBackgroundFade(float delta) {
+        String wanted = mapKeyForStage(currentStageNumber());
+
+        if (displayedMapKey == null) {          // pertama kali / setelah load: langsung tampil
+            displayedMapKey = wanted;
+            backgroundRegion = null;
+            backgroundFade = 1f;
+            return;
         }
-        return "map_3";
+
+        boolean changing = !wanted.equals(displayedMapKey);
+        boolean leaving = waveManager.getCurrentState() instanceof BossWaveState b && b.isLeavingStage();
+
+        if (changing || leaving) {
+            backgroundFade = Math.max(0f, backgroundFade - delta / BACKGROUND_FADE_OUT_TIME);
+            if (changing && backgroundFade <= 0f) {   // sudah hitam: ganti gambar
+                displayedMapKey = wanted;
+                backgroundRegion = null;
+                backgroundScroll = 0f;
+            }
+        } else {
+            backgroundFade = Math.min(1f, backgroundFade + delta / BACKGROUND_FADE_IN_TIME);
+        }
     }
 
     /**
      * Menggambar peta latar yang bergulir ke bawah. Peta berupa gambar sangat tinggi (mis. 391x3822),
      * jadi lebarnya diskalakan memenuhi layar dan hanya bagian setinggi layar yang digambar; berkas
      * aslinya tidak diubah ukurannya. Peta mulai dari bagian bawah gambar lalu naik, dan mengulang dari
-     * awal bila sudah sampai ujung. Gulir diulang dari awal saat peta berganti (pergantian wave).
+     * awal bila sudah sampai ujung. Gulir diulang dari awal saat peta berganti (pergantian stage).
      */
     private void drawBackground(SpriteBatch batch) {
-        String key = currentMapKey();
-        if (!key.equals(backgroundKey)) {
-            backgroundKey = key;
-            backgroundRegion = null;
-            backgroundScroll = 0f;
+        if (displayedMapKey == null) {
+            displayedMapKey = mapKeyForStage(currentStageNumber());
+            backgroundFade = 1f;
         }
         if (backgroundRegion == null) {
-            TextureRegion source = AssetManager.getInstance().getTextureRegion(key);
+            TextureRegion source = AssetManager.getInstance().getTextureRegion(displayedMapKey);
             if (source == null) return;
             backgroundRegion = new TextureRegion(source);
             backgroundRegion.getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
@@ -510,7 +562,13 @@ public class StageFacade {
         int srcTop = Math.round(travel - scrolled);   // koordinat y dari atas gambar
 
         backgroundRegion.setRegion(0, srcTop, texW, Math.round(visibleSrcH));
+
+        // Kecerahan dihaluskan (smoothstep) agar gelap -> hitam -> terang terasa mulus, bukan linear.
+        float f = backgroundFade;
+        float brightness = f * f * (3f - 2f * f);
+        batch.setColor(brightness, brightness, brightness, 1f);
         batch.draw(backgroundRegion, 0f, 0f, screenW, screenH);
+        batch.setColor(1f, 1f, 1f, 1f);
     }
 
     public void renderOverlay(ShapeRenderer shapeRenderer) {

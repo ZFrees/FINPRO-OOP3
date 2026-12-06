@@ -95,3 +95,61 @@ Semua jenis baru ikut Save/Load. Save lama tetap bisa dimuat (wave 1-3 tidak ber
 - Hook: Player (tembak, special, hancur/kehilangan nyawa), Enemy.takeDamage (musuh hancur, mencakup peluru/bom/missile/wingman), LevelWaveManager (musuh menembak).
 - AudioManager: SFX yang sama dibatasi minimal 0.04 s antar putaran; volume SFX 0.30.
 - Belum dikompilasi/dijalankan.
+
+# Merge: FINPRO-OOP3-Djito (lanjutan) + FINPRO-OOP3-Vikko
+
+## Dari Vikko
+- Item **Boost** (`ItemType.BOOST`, `Items/Boost/1.png`): memantul & berputar, diambil -> 3,5 dtk fire rate +38%, gerak +25%, rudal berformasi V, item lain tertarik magnet. Muncul acak bersama PowerUp/Fairy; tombol debug **5**. Sisa waktu Boost ikut disimpan di Save.
+- **Plasma 10 level**: lebar, kecepatan, damage dan tingkat belok naik per level; level 5-7 = 2 sinar, 8-10 = 3 sinar.
+- Peluru kini berputar mengikuti arah gerak (Bullet.angle).
+- **HP player 5** (`Player.MAX_PLAYER_HP`).
+
+## Dari Djito
+- Wave 1-4 rancangan baru (spawn berskrip berformasi). Wave lama saya (musuh baru Interceptor/Gunship/Tank/Cruiser) menjadi **wave 5-9**, lalu boss Overlord. Peta latar: wave 1-3 GameMap, 4-6 GameMap2, 7-9 GameMap3.
+- Balance: kecepatan peluru Betty 700 / Bouncer 800 / Bunker 500 / Fighter 700 / Homer 450; Fighter menukik lebih lambat; Betty HP 500, Homer HP 200; Overlord HP 7500 dengan peluru homing & lebih banyak peluru; arah awal Bouncer mengikuti sisi layar; `CompositeShootingPattern.reset()` juga mereset callCount.
+- Damage player diturunkan: segmen Plasma /4, rudal /2.
+- Jendela **480x720** (portrait). Menu/pause/overlay memakai ruang UI 640x480 yang diskalakan, jadi gambarnya akan terlihat melar.
+
+## Keputusan dan penyesuaian
+- Konflik HP: HP 5 dipilih; damage musuh dikonversi di `Player.bulletDamageToHp` (peluru 10 -> 1, Bunker 30 -> 3) dan `contactDamageToHp` (tabrakan 50 -> 2, Bunker 150 -> 6). Nilai damage di tiap musuh tidak diubah.
+- Damage Plasma Vikko digabung dengan nerf /4 Djito (rumus Vikko dibagi 4, minimum 1).
+- Tidak diambil: `stateTime` ganda di Bullet.update milik Djito (bug lama), `Homer.png` di root assets, penghapusan `clearEnemyBullets` di Player (versi Djito lama).
+- Save lama (wave/enemy) tidak kompatibel penuh karena nomor wave bergeser.
+- Belum dikompilasi/dijalankan (hanya pemeriksaan javac tanpa libGDX).
+
+# Merge: FINPRO-OOP3-Jaysen (baru) + FINPRO-OOP3-Djito1 (baru)
+
+Dasar pembanding: zip Vikko (nenek moyang bersama kedua zip baru).
+
+## Dari Jaysen
+- **Menu Settings audio** (`UI/SettingsMenu`): slider Musik & SFX terhubung ke `AudioManager`, nilai disimpan di Preferences. Dibuka lewat ikon gerigi di menu utama dan menu pause (`UiSpace.SETTINGS_BUTTON`). Aset: `UI/background_clean.png`, `slider_track/fill/knob.png`, `Menu_Utama.png` dan `Pause.png` baru (`Menu_Utama.jpg` dihapus).
+- **Afterimage Slow Motion**: 3 bayangan pesawat saat Slow Motion aktif; sprite pesawat mengikuti senjata (`getCurrentWeaponSpriteKey`).
+
+## Dari Djito1
+- **Dua stage**: Stage 1 = 4 wave + Overlord; Stage 2 (`Stage2WaveState`) = 4 wave dengan musuh baru + boss **Dreadnought** (HP 10000, tidak membidik, cincin dan spiral). Setelah Overlord kalah ada jeda 3 dtk lalu Stage 2; setelah Dreadnought kalah -> Stage Clear. Wave 5-9 buatan saya dibuang atas keputusan pemilik proyek. Save/Load menyimpan `stage` dan mendukung Dreadnought.
+- Musuh Interceptor / Gunship / Cruiser ditulis ulang (sprite `Enemy/*.png` baru; Interceptor HP 150, Gunship HP 600 dengan 5 peluru, Cruiser HP 1000). Tank tetap versi lama (tidak dipakai di wave Djito, hanya tombol debug T).
+- Sprite peluru per musuh, penyesuaian kecepatan peluru (Betty 400, Bouncer 500, Bunker 500, Homer 450), Fighter menukik lebih lambat.
+- Drop item lebih jarang (tiap 25 musuh kalah, bos tidak memakai aturan musuh kecil).
+- Peluru dikembalikan ke pool (`recyclePlayerBullet/EnemyBullet`), peluru musuh digambar di atas player.
+- Balance player: kecepatan 350, Plasma 1220, rudal /4, damage Plasma per segmen `10/4 + (level-1)/4` (dikombinasikan dengan lebar/jumlah sinar Vikko).
+- Tombol debug: **P** = boss Dreadnought (O tetap Overlord).
+
+## Tidak diambil
+- `SettingsMenu`/`Slider` versi Djito (mencari aset yang tidak ada di zipnya); memakai versi Jaysen.
+- `Homer.png` di root assets; `Bullet.update` Djito (tanpa sudut rotasi Vikko).
+- Belum dikompilasi/dijalankan.
+
+## Perbaikan bug: crash saat kena tabrakan
+`ConcurrentModificationException` di `CollisionReferee.resolveCollisions`: saat player kena tabrakan musuh dan kehilangan nyawa, `clearEnemyBullets(entities)` menambah item ke daftar `entities` yang sedang diiterasi. Item kini ditampung di `newDrops` dan ditambahkan setelah loop.
+
+## Stage 3 + background per stage
+
+- Boss baru **Aethelgard** (`objects/bosses/Aethelgard.java`, sprite `assets/Enemy/Aethelgard.png`, 15000 HP, 3 fase). Debug: tombol **L**.
+- **Stage3WaveState**: 4 wave dengan jenis musuh & pola yang sama seperti Stage 2, tetapi lebih banyak
+  (30 / 40 / 48 / 30 musuh, dibanding 20 / 26 / 32 / 20), lalu boss Aethelgard, lalu Stage Clear.
+  `BossWaveState.FINAL_STAGE` kini 3; `EnemyWaveState.forStage(n)` memilih state wave untuk stage n.
+- **Background satu per stage**: stage 1 = GameMap.png, stage 2 = GameMap2.png, stage 3 = GameMap3.png.
+  Saat boss kalah, gambar lama menggelap sampai hitam (2,5 dtk, selesai sebelum stage berikutnya mulai),
+  lalu gambar stage berikutnya muncul dari hitam sampai terang penuh (2 dtk). Konstanta ada di `StageFacade`
+  (`BACKGROUND_FADE_OUT_TIME`, `BACKGROUND_FADE_IN_TIME`). Load game langsung menampilkan latar stage yang dimuat tanpa fade.
+- Save/load mengenali stage 3 dan boss Aethelgard.
