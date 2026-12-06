@@ -229,6 +229,12 @@ public class Main extends ApplicationAdapter {
         if (Gdx.input.isKeyJustPressed(Input.Keys.L)) {
             stage.getWaveManager().spawnAethelgard();    // L = boss Aethelgard (Stage 3)
         }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.N)) {
+            stage.getWaveManager().spawnSkyFortress();    // N = Skyfort
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
+            stage.getWaveManager().spawnLostVanguard();    // Y = Him.
+        }
         if (Gdx.input.isKeyJustPressed(Input.Keys.I)) {
             stage.spawnItem(Gdx.graphics.getWidth() / 2f, Gdx.graphics.getHeight() - 40f, ItemType.SHOTPATT);
         }

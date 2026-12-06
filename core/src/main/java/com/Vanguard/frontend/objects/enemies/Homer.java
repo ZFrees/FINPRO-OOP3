@@ -13,10 +13,10 @@ import java.util.List;
 public class Homer extends Enemy {
     private static final float WIDTH = 36f, HEIGHT = 36f;
     private static final float BULLET_SPEED = 450f;
-    private static final int BULLET_DAMAGE = 10;
+    private static final int BULLET_DAMAGE = 2;
     private static final float TURN_RATE = 80f;
-    private static final float HOMING_DELAY = 0.4f;
-    private static final float HOMING_TIME = 2.0f;
+    private static final float HOMING_DELAY = 0.75f;
+    private static final float HOMING_TIME = 1f;
 
     public Homer(float x, float y, String name, int hp,
                  SpriteBatch batch, Texture texture, GameObject target) {

@@ -1,11 +1,11 @@
 package com.Vanguard.frontend.states;
 
 import com.Vanguard.frontend.objects.bosses.Boss;
+import com.Vanguard.frontend.objects.bosses.SkyFortress;
 import com.Vanguard.frontend.systems.LevelWaveManager;
 
 public class BossWaveState implements WaveState {
-    /** Jumlah stage permainan; boss stage ini adalah boss terakhir. */
-    public static final int FINAL_STAGE = 3;
+    public static final int FINAL_STAGE = 4;
     private static final float OUTRO_DELAY = 3f;   // seconds between boss death and the next state
 
     private final int stage;
@@ -21,8 +21,6 @@ public class BossWaveState implements WaveState {
     }
 
     public int getStage() { return stage; }
-
-    /** True saat boss sudah kalah dan stage berikutnya (bukan stage clear) sedang menunggu dimulai. */
     public boolean isLeavingStage() {
         return stage < FINAL_STAGE && boss != null && boss.isDestroyed();
     }
@@ -31,9 +29,10 @@ public class BossWaveState implements WaveState {
     public void onEnter(LevelWaveManager manager) {
         if (boss == null) {
             switch (stage) {
-                case 1 -> boss = (manager != null) ? manager.spawnOverlord() : null;
                 case 2 -> boss = (manager != null) ? manager.spawnDreadnought() : null;
                 case 3 -> boss = (manager != null) ? manager.spawnAethelgard() : null;
+                case 4 -> boss = (manager != null) ? manager.spawnSkyFortress() : null;
+                case 5 -> boss = (manager != null) ? manager.spawnLostVanguard() : null;
                 default -> boss = (manager != null) ? manager.spawnOverlord() : null;
             }
         }

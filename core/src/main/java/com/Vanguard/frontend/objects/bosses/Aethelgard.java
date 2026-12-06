@@ -59,16 +59,16 @@ public class Aethelgard extends Boss {
             case 0 -> {
                 setShootingPattern(CompositeShootingPattern.parallel()
                     .add(new AimedShot(450f, 10, target).withSpread(20f))
-                    .addEvery(new RingShot(220f, 18, 5), 6));
+                    .addEvery(new RingShot(220f, 18, 2), 6));
                 setShootTiming(1.0f, 1f, Integer.MAX_VALUE);
                 setBurst(8, 0.12f, 1.4f);
             }
             case 1 -> {
                 setShootingPattern(CompositeShootingPattern.parallel()
-                    .add(new SpiralShot(260f, 5, 270f, 12f, 6, null)
+                    .add(new SpiralShot(260f, 1, 270f, 12f, 6, null)
                         .withBulletMovement(new SpiralMovement(30f)))
-                    .addEvery(new AimedSpreadShot(380f, 3, 40f, 10, target), 3)
-                    .addEvery(new AimedSpreadShot(300f, 5, 70f, 5, target)
+                    .addEvery(new AimedSpreadShot(380f, 3, 40f, 2, target), 3)
+                    .addEvery(new AimedSpreadShot(300f, 5, 70f, 2, target)
                         .withBulletMovement(StopAndTurnMovement.reaimAt(0.8f, 350f, target)), 5));
                 setShootTiming(0.6f, 1f, Integer.MAX_VALUE);
                 setBurst(12, 0.1f, 1.6f);
@@ -76,11 +76,11 @@ public class Aethelgard extends Boss {
             }
             case 2 -> {
                 setShootingPattern(CompositeShootingPattern.parallel()
-                    .add(new RingShot(280f, 24, 5).withRings(3, 120f))
-                    .add(new SpiralShot(180f, 5, 270f, -9f, 12, null)
+                    .add(new RingShot(280f, 24, 2).withRings(3, 120f))
+                    .add(new SpiralShot(180f, 2, 270f, -9f, 12, null)
                         .withBulletMovement(new AcceleratingBulletMovement(120f, 60f, 320f)))
-                    .addEvery(new AimedSpreadShot(450f, 7, 70f, 10, target), 4)
-                    .addEvery(new AimedSpreadShot(400f, 3, 150f, 5, target)
+                    .addEvery(new AimedSpreadShot(450f, 7, 70f, 3, target), 4)
+                    .addEvery(new AimedSpreadShot(400f, 3, 150f, 2, target)
                         .withBulletMovement(new BouncingBulletMovement(0f, w, 0f, h, 3)
                             .withWalls(true, true, true, false)), 7));
                 setShootTiming(0.4f, 1f, Integer.MAX_VALUE);

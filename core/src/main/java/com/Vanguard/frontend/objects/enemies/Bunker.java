@@ -11,7 +11,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
  */
 public class Bunker extends Enemy {
     private static final int FIGHTER_HP = 50;
-    private static final int FIGHTER_BULLET_DAMAGE = 10;
+    private static final int FIGHTER_BULLET_DAMAGE = 2;
     private static final int FIGHTER_CONTACT_DAMAGE = 50;
 
     public static final int HP = FIGHTER_HP * 5;                       // 250

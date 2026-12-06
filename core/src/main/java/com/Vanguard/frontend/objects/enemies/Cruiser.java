@@ -13,7 +13,7 @@ public class Cruiser extends Enemy {
     private static final float WIDTH = 100f, HEIGHT = 100f;   // adjust to the sprite's aspect ratio
     private static final float MOVE_SPEED = -28f;
     private static final float BULLET_SPEED = 220f;
-    private static final int BULLET_DAMAGE = 10;
+    private static final int BULLET_DAMAGE = 2;
     private static final int CONTACT_DAMAGE = 60;
     private static final String BULLET_SPRITE = "enemy_bullet_5";
 

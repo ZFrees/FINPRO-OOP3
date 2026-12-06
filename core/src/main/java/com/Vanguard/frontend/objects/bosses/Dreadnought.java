@@ -46,19 +46,19 @@ public class Dreadnought extends Boss {
                 setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 90f, 1f, 2f)
                     .withFirstTarget(screenWidth / 2f - WIDTH / 2f, holdY));
                 setShootingPattern(CompositeShootingPattern.parallel()
-                    .add(new SpiralShot(250f, 5, 270f, 7f, 16, null))
-                    .addEvery(new SpreadShot(300f, 7, 90f, 5), 10));
+                    .add(new SpiralShot(250f, 1, 270f, 7f, 16, null))
+                    .addEvery(new SpreadShot(300f, 7, 90f, 3), 10));
                 setShootTiming(1.0f, 1f, Integer.MAX_VALUE);
                 setBurst(10, 0.15f, 1.5f);
             }
             case 1 -> {
                 setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 130f, 0.8f, 1.5f));
                 setShootingPattern(CompositeShootingPattern.parallel()
-                    .add(new SpiralShot(250f, 5, 270f, 15f, 12, null)
+                    .add(new SpiralShot(250f, 2, 270f, 15f, 12, null)
                         .withBulletMovement(new SpiralMovement(35f)))
-                    .add(new SpiralShot(250f, 5, 270f, -15f, 12, null)
+                    .add(new SpiralShot(250f, 2, 270f, -15f, 12, null)
                         .withBulletMovement(new SpiralMovement(-35f)))
-                    .addEvery(new RingShot(300f, 20, 5), 12));
+                    .addEvery(new RingShot(300f, 20, 3), 12));
                 setShootTiming(0.5f, 1f, Integer.MAX_VALUE);
                 setBurst(12, 0.12f, 1.8f);
                 startTransition();
@@ -67,10 +67,10 @@ public class Dreadnought extends Boss {
                 setEntityMovementPattern(new HoverPatrolMovement(minX, maxX, 180f, 0.6f, 1.2f)
                     .withYRange(screenHeight - HEIGHT - 60f, screenHeight - HEIGHT - 10f));
                 setShootingPattern(CompositeShootingPattern.parallel()
-                    .add(new RingShot(300f, 16, 5).withRings(3, 100f))
-                    .add(new SpiralShot(180f, 5, 270f, -8f, 14, null)
+                    .add(new RingShot(300f, 16, 2).withRings(3, 100f))
+                    .add(new SpiralShot(180f, 2, 270f, -8f, 14, null)
                         .withBulletMovement(new AcceleratingBulletMovement(120f, 60f, 320f)))
-                    .addEvery(new SpreadShot(400f, 5, 120f, 5)
+                    .addEvery(new SpreadShot(400f, 5, 120f, 2)
                         .withBulletMovement(new BouncingBulletMovement(0f, w, 0f, h, 3)
                             .withWalls(true, true, true, false)), 8));
                 setShootTiming(0.4f, 1f, Integer.MAX_VALUE);

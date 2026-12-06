@@ -13,7 +13,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Bouncer extends Enemy {
     private static final float BULLET_SPEED = 500f;
-    private static final int BULLET_DAMAGE = 10;
+    private static final int BULLET_DAMAGE = 2;
     private static final int CONTACT_DAMAGE = 50;
     private static final String BULLET_SPRITE = "enemy_bullet_1";
 

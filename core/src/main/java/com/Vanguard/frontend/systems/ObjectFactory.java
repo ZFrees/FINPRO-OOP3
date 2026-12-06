@@ -2,9 +2,7 @@ package com.Vanguard.frontend.systems;
 
 import com.Vanguard.frontend.objects.GameObject;
 import com.Vanguard.frontend.objects.Player;
-import com.Vanguard.frontend.objects.bosses.Aethelgard;
-import com.Vanguard.frontend.objects.bosses.Dreadnought;
-import com.Vanguard.frontend.objects.bosses.Overlord;
+import com.Vanguard.frontend.objects.bosses.*;
 import com.Vanguard.frontend.objects.effects.SummonAnimation;
 import com.Vanguard.frontend.objects.effects.BulletBurst;
 import com.Vanguard.frontend.objects.effects.SummonTextures;
@@ -19,6 +17,8 @@ import com.Vanguard.frontend.objects.enemies.Interceptor;
 import com.Vanguard.frontend.objects.enemies.Tank;
 import com.Vanguard.frontend.objects.specials.SpecialWeapon;
 import java.util.List;
+import java.util.function.Supplier;
+
 import com.Vanguard.frontend.objects.bullets.Bullet;
 import com.Vanguard.frontend.objects.bullets.BulletType;
 import com.Vanguard.frontend.objects.enemies.Enemy;
@@ -218,6 +218,17 @@ public class ObjectFactory {
         Texture tex = AssetManager.getInstance().getTexture("Enemy/Aethelgard.png");
         return new Aethelgard(x, y, null, tex, target, screenW, screenH);
     }
+
+    public static SkyFortress createSkyFortress(float x, float y, float screenW, float screenH) {
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/SkyFortress.png");
+        return new SkyFortress(x, y, null, tex, screenW, screenH);
+    }
+
+    public static LostVanguard createLostVanguard(float x, float y, GameObject target, float screenW, float screenH, Supplier<List<Bullet>> playerBullets) {
+        Texture tex = AssetManager.getInstance().getTexture("Enemy/LostVanguard.png");
+        return new LostVanguard(x, y, null, tex, target, screenW, screenH, playerBullets);
+    }
+
 
     public static ItemBox createItemBox(float x, float y, boolean isMissileBoxM) {
         return new ItemBox(x, y, isMissileBoxM);

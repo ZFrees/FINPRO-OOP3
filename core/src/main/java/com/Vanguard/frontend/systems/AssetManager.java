@@ -394,7 +394,7 @@ public class AssetManager {
             "Items/homing.png", "Items/vulcan.png",
             "Enemy/Fighter.png", "Enemy/Betty.png", "Enemy/Bouncer.png", "Enemy/Overlord.png",
             "Enemy/Bunker.png", "Enemy/Homer.png", "Enemy/Gunship.png", "Enemy/Interceptor.png",
-            "Enemy/Cruiser.png", "Enemy/Dreadnought.png", "Enemy/Aethelgard.png",
+            "Enemy/Cruiser.png", "Enemy/Dreadnought.png", "Enemy/Aethelgard.png", "Enemy/SkyFortress.png", "Enemy/LostVanguard.png",
             "Player/dih.png", "Player/dih_explosion.png", "Player/missile.png"
         };
         for (String file : flatAssets) {
@@ -418,7 +418,7 @@ public class AssetManager {
         registerStaticTexture("bullet_plasma", "Bullet/Player/Plasma.png");           // 1 file, 7x46 px (Laser = 3x46 px)
 
         // --- Peluru Enemy (EnemyBullet1..7) ---
-        for (int i = 1; i <= 7; i++) {
+        for (int i = 1; i <= 10; i++) {
             registerStaticTexture("enemy_bullet_" + i, "Bullet/Enemy/EnemyBullet" + i + ".png");
         }
 
