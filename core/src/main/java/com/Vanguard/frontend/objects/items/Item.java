@@ -33,6 +33,7 @@ public class Item extends GameObject {
     private ItemType itemType;
     private ItemMovementPattern baseMovementPattern;
     private MagneticHomingMovement magneticMovement;
+    private Player magnetOwner;
     private float duration = 12f;
     private boolean collected = false;
 
@@ -40,7 +41,6 @@ public class Item extends GameObject {
     private boolean missileCycle = false;
     private int cycleIndex = 0;
 
-    // Timer & rotasi untuk item_boost saat memantul di layar
     private float boostBounceRetriggerTimer = 0f;
     private float rotationAngle = 0f;
     private float rotationSpeed = 0f;
@@ -128,6 +128,7 @@ public class Item extends GameObject {
     }
 
     public void attachPlayerMagnet(Player player) {
+        this.magnetOwner = player;
         if (player == null) return;
         if (this.itemType == ItemType.POINTS) {
             this.magneticMovement = new MagneticHomingMovement(player, 9999f, 45f, 360f, 8f);
@@ -173,7 +174,6 @@ public class Item extends GameObject {
             }
         }
 
-        // Jaga agar item_boost terus memantul cepat secara zig-zag dan berputar di layar
         if (this.itemType == ItemType.BOOST) {
             if (baseMovementPattern instanceof BounceAndRestMovement bounce) {
                 float screenMaxX = (Gdx.graphics != null && Gdx.graphics.getWidth() > 0)
@@ -196,7 +196,17 @@ public class Item extends GameObject {
             this.rotationAngle = (this.rotationAngle + this.rotationSpeed * delta) % 360f;
         }
 
-        if (magneticMovement != null && magneticMovement.isMagnetized()) {
+        boolean powerUpSlotFull = (this.itemType == ItemType.POWERUP || this.itemType == ItemType.POWERUPS)
+            && magnetOwner != null && !magnetOwner.canPickPowerUp();
+
+        if (powerUpSlotFull) {
+            if (magneticMovement != null && magneticMovement.isMagnetized()) {
+                attachPlayerMagnet(magnetOwner);
+            }
+            if (baseMovementPattern != null) {
+                baseMovementPattern.move(this, delta);
+            }
+        } else if (magneticMovement != null && magneticMovement.isMagnetized()) {
             magneticMovement.move(this, delta);
         } else {
             if (baseMovementPattern != null) {
@@ -247,7 +257,6 @@ public class Item extends GameObject {
         destroy();
     }
 
-    // ---- Save / Load ----
     public float getDuration() { return duration; }
 
     public void restoreState(float x, float y, float duration) {

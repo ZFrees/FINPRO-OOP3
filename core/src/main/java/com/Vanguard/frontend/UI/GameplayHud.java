@@ -16,31 +16,39 @@ import com.badlogic.gdx.utils.Align;
 import java.util.List;
 
 /**
- * HUD Gameplay di pojok kanan bawah (640x480 UiSpace):
- * - Kotak ikon ability dengan animasi roulette acak ala Mario Kart saat mendapat PowerUp
- * - 5 Heart (HP) di baris atas sebelah kiri kotak ikon
- * - 3 Star (kuota ability) di baris bawah sebelah kiri kotak ikon
+ * HUD Gameplay (640x480 UiSpace):
+ * - Pojok kiri atas: SCORE
+ * - Pojok kanan bawah:
+ *   * Kotak ikon ability dengan animasi roulette acak 5 ikon ala Mario Kart
+ *   * 7 Heart (HP) di baris atas sebelah kiri kotak ikon
+ *   * 5 Star (kuota ability) di baris bawah sebelah kiri kotak ikon
  */
 public class GameplayHud implements GameObserver {
 
+    private static final float MARGIN_LEFT = 16f;
+    private static final float MARGIN_TOP = 16f;
     private static final float MARGIN_RIGHT = 16f;
     private static final float MARGIN_BOTTOM = 16f;
 
-    // Ukuran proporsional pada ruang 640x480
+    // Ukuran proporsional pada ruang 640x480 untuk 7 Heart & 5 Star
     private static final float ICON_BOX_SIZE = 46f;
     private static final float ICON_INNER_PADDING = 3f;
-    private static final float STATUS_ICON_SIZE = 18f;
-    private static final float STATUS_ICON_GAP = 4f;
+    private static final float STATUS_ICON_SIZE = 16f;
+    private static final float STATUS_ICON_GAP = 3f;
     private static final float GROUP_GAP = 10f;
 
-    // Konfigurasi animasi roulette ala Mario Kart
+    // Konfigurasi animasi roulette 5 ability ala Mario Kart
     private static final float ROULETTE_DURATION = 1.15f;
-    private static final String[] ROULETTE_KEYS = { "Time_Icon", "Shield_Icon", "Plane_Icon" };
+    private static final String[] ROULETTE_KEYS = {
+        "Time_Icon", "Shield_Icon", "Plane_Icon", "Rocket_Icon", "Missile_Icon"
+    };
 
     private final SpriteBatch batch = new SpriteBatch();
     private final OrthographicCamera camera = UiSpace.createCamera();
     private final Texture pixel = UiSpace.createPixel();
-    private final BitmapFont levelFont = new BitmapFont();
+
+    private final BitmapFont scoreFont;
+    private final BitmapFont levelFont;
 
     private int observedHp = Player.MAX_PLAYER_HP;
     private int observedLives = 3;
@@ -54,7 +62,13 @@ public class GameplayHud implements GameObserver {
     private int rouletteIndex = 0;
 
     public GameplayHud() {
-        levelFont.getData().setScale(0.75f);
+        this.scoreFont = new BitmapFont();
+        this.scoreFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+
+        this.levelFont = new BitmapFont();
+        this.levelFont.getData().setScale(0.75f);
+        this.levelFont.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+
         applyNearestFilter("heart_active");
         applyNearestFilter("heart_inactive");
         applyNearestFilter("star_active");
@@ -70,6 +84,7 @@ public class GameplayHud implements GameObserver {
 
     public void reset() {
         observedHp = Player.MAX_PLAYER_HP;
+        observedScore = 0L;
         lastFrontAbility = null;
         lastQueueSize = 0;
         rouletteTimer = 0f;
@@ -80,14 +95,12 @@ public class GameplayHud implements GameObserver {
     public void update(float delta, Player player) {
         if (player == null) return;
         this.observedHp = player.getHp();
+        this.observedScore = player.getScore();
 
         List<PowerUpAbility> queue = player.getQueuedPowerUps();
         int currentSize = queue.size();
         PowerUpAbility currentFront = queue.isEmpty() ? null : queue.get(0);
 
-        // Picu roulette ketika:
-        // 1. Pemain baru saja mengambil PowerUp saat slot sebelumnya kosong (0 -> 1), atau
-        // 2. Pemain baru saja menggunakan ability slot pertama dan masih ada ability di slot berikutnya
         boolean pickedIntoEmptySlot = (lastQueueSize == 0 && currentSize > 0);
         boolean shiftedToNextSlot = (currentSize > 0 && currentSize < lastQueueSize && currentFront != null);
 
@@ -104,7 +117,6 @@ public class GameplayHud implements GameObserver {
 
         if (rouletteTimer > 0f) {
             rouletteTimer = Math.max(0f, rouletteTimer - delta);
-            // Kecepatan putaran melambat secara bertahap mendekati akhir roulette
             float progress = 1f - (rouletteTimer / ROULETTE_DURATION);
             float stepInterval = MathUtils.lerp(0.045f, 0.16f, progress * progress);
 
@@ -121,45 +133,46 @@ public class GameplayHud implements GameObserver {
 
         int hp = MathUtils.clamp(player.getHp(), 0, Player.MAX_PLAYER_HP);
         int abilityCount = MathUtils.clamp(player.getPowerUpCount(), 0, Player.MAX_POWERUP_STACK);
+        long currentScore = player.getScore();
 
-        // Koordinat kotak ikon di pojok kanan bawah
         float boxX = UiSpace.WIDTH - MARGIN_RIGHT - ICON_BOX_SIZE;
         float boxY = MARGIN_BOTTOM;
 
-        // Titik kanan jajaran Heart & Star (di sebelah kiri kotak ikon)
         float statusRightX = boxX - GROUP_GAP;
-        float heartY = boxY + ICON_BOX_SIZE - STATUS_ICON_SIZE - 2f; // Baris atas sejajar atas kotak ikon
-        float starY = boxY + 2f;                                      // Baris bawah sejajar bawah kotak ikon
+        float heartY = boxY + ICON_BOX_SIZE - STATUS_ICON_SIZE - 3f;
+        float starY = boxY + 3f;
 
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         batch.setColor(Color.WHITE);
 
-        // 1. Render 5 Heart (baris atas, kiri ke kanan berakhir di statusRightX)
-        renderStatusRow(
-            "heart_active",
-            "heart_inactive",
-            hp,
-            Player.MAX_PLAYER_HP,
-            statusRightX,
-            heartY
-        );
+        // 0. Render SCORE (Points) di pojok kiri atas
+        renderScoreTopLeft(currentScore);
 
-        // 2. Render 3 Star (baris bawah, kiri ke kanan berakhir di statusRightX)
-        renderStatusRow(
-            "star_active",
-            "star_inactive",
-            abilityCount,
-            Player.MAX_POWERUP_STACK,
-            statusRightX,
-            starY
-        );
+        // 1. Render 7 Heart (baris atas)
+        renderStatusRow("heart_active", "heart_inactive", hp, Player.MAX_PLAYER_HP, statusRightX, heartY);
+
+        // 2. Render 5 Star (baris bawah)
+        renderStatusRow("star_active", "star_inactive", abilityCount, Player.MAX_POWERUP_STACK, statusRightX, starY);
 
         // 3. Render bingkai kotak ikon ability & isi ikonnya
         renderAbilitySlot(player, boxX, boxY);
 
         batch.setColor(Color.WHITE);
         batch.end();
+    }
+
+    private void renderScoreTopLeft(long score) {
+        float topY = UiSpace.HEIGHT - MARGIN_TOP;
+
+        scoreFont.getData().setScale(0.85f);
+        scoreFont.setColor(0.45f, 0.92f, 1f, 1f);
+        scoreFont.draw(batch, "SCORE", MARGIN_LEFT, topY);
+
+        scoreFont.getData().setScale(1.15f);
+        scoreFont.setColor(Color.WHITE);
+        String formattedPoints = String.format("%08d", Math.max(0L, score));
+        scoreFont.draw(batch, formattedPoints, MARGIN_LEFT, topY - 16f);
     }
 
     private void renderStatusRow(String activeKey, String inactiveKey, int activeCount, int maxSlots,
@@ -181,11 +194,9 @@ public class GameplayHud implements GameObserver {
     }
 
     private void renderAbilitySlot(Player player, float boxX, float boxY) {
-        // Latar gelap kotak ikon
         batch.setColor(0.05f, 0.08f, 0.14f, 0.72f);
         batch.draw(pixel, boxX, boxY, ICON_BOX_SIZE, ICON_BOX_SIZE);
 
-        // Garis tepi kotak (berkedip kuning-emas saat roulette berputar, cyan saat terkunci)
         if (rouletteTimer > 0f) {
             batch.setColor(1f, 0.85f, 0.2f, 0.95f);
         } else if (lastFrontAbility != null) {
@@ -196,7 +207,6 @@ public class GameplayHud implements GameObserver {
         drawBoxBorder(boxX, boxY, ICON_BOX_SIZE, ICON_BOX_SIZE, 1.5f);
         batch.setColor(Color.WHITE);
 
-        // Tentukan ikon yang ditampilkan: berputar selama rouletteTimer > 0, lalu terkunci ke ability terdepan
         String iconKey = null;
         if (rouletteTimer > 0f) {
             iconKey = ROULETTE_KEYS[rouletteIndex];
@@ -208,14 +218,12 @@ public class GameplayHud implements GameObserver {
             TextureRegion iconTex = AssetManager.getInstance().getTextureRegion(iconKey);
             if (iconTex != null) {
                 float innerSize = ICON_BOX_SIZE - ICON_INNER_PADDING * 2f;
-                // Sedikit efek membesar singkat tepat saat roulette baru berhenti
                 float popScale = (rouletteTimer <= 0f && lastFrontAbility != null) ? 1.0f : 0.94f;
                 float drawSize = innerSize * popScale;
                 float offset = (ICON_BOX_SIZE - drawSize) / 2f;
                 batch.draw(iconTex, boxX + offset, boxY + offset, drawSize, drawSize);
             }
 
-            // Badge kecil level ability (Lv.1 / Lv.2 / Lv.3) di sudut kanan atas kotak saat sudah terkunci
             if (rouletteTimer <= 0f && lastFrontAbility != null) {
                 int lvl = player.getAbilityLevel(lastFrontAbility);
                 levelFont.setColor(Color.GOLD);
@@ -237,6 +245,8 @@ public class GameplayHud implements GameObserver {
             case SLOW_MOTION -> "Time_Icon";
             case SHIELD -> "Shield_Icon";
             case WINGMAN_SUPPORT -> "Plane_Icon";
+            case ROCKET -> "Rocket_Icon";
+            case MISSILE -> "Missile_Icon";
         };
     }
 
@@ -270,6 +280,7 @@ public class GameplayHud implements GameObserver {
     public void dispose() {
         batch.dispose();
         pixel.dispose();
+        scoreFont.dispose();
         levelFont.dispose();
     }
 }

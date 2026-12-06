@@ -50,15 +50,12 @@ public class StageFacade {
     private final CollisionReferee collisionReferee = new CollisionReferee();
     private final Player player;
     private LevelWaveManager waveManager;
-    private TextureRegion backgroundRegion;   // latar stage (lihat drawBackground)
-    private String displayedMapKey = null;    // peta yang sedang digambar (null = belum ada; langsung tampil terang)
-    private float backgroundFade = 1f;        // 0 = hitam, 1 = terang penuh (lihat updateBackgroundFade)
-    private int lastStageNumber = 1;          // dipakai saat state tidak membawa nomor stage (StageClear)
-    private float backgroundScroll = 0f;      // piksel layar yang sudah tergulir
-    private static final float BACKGROUND_SCROLL_SPEED = 40f;   // piksel layar per detik (Tank.GROUND_SPEED harus sama)
-    // Pergantian latar antar stage: gambar lama menggelap sampai hitam, lalu gambar baru muncul dari hitam.
-    // Fade-out sengaja lebih pendek dari jeda sesudah boss kalah (BossWaveState.OUTRO_DELAY = 3 dtk) supaya
-    // layar sudah hitam tepat saat stage berikutnya dimulai.
+    private TextureRegion backgroundRegion;
+    private String displayedMapKey = null;
+    private float backgroundFade = 1f;
+    private int lastStageNumber = 1;
+    private float backgroundScroll = 0f;
+    private static final float BACKGROUND_SCROLL_SPEED = 40f;
     private static final float BACKGROUND_FADE_OUT_TIME = 2.5f;
     private static final float BACKGROUND_FADE_IN_TIME = 2.0f;
 
@@ -92,7 +89,6 @@ public class StageFacade {
         float worldTimeScale = getWorldTimeScale();
         float worldDelta = delta * worldTimeScale;
 
-        // Saat Stop Time (SlowMo Lv.3), latar berhenti menggulir untuk menegaskan waktu berhenti
         backgroundScroll += BACKGROUND_SCROLL_SPEED * worldDelta;
 
         if (!isStageClear() && !isGameOver()) {
@@ -104,7 +100,6 @@ public class StageFacade {
                 specials.add(firedSpecial);
             }
 
-            // Hanya aktifkan ability baru jika tidak ada ability lain yang sedang aktif
             player.tryActivateNextPowerUp(width, height);
         }
 
@@ -113,7 +108,7 @@ public class StageFacade {
             waveManager.update(worldDelta);
         }
 
-        player.updateActiveWingman(delta, entities);
+        player.updateActiveAbilities(delta, entities);
         updateSpecials(delta);
         updateEntitiesWithTimeScale(delta, worldDelta, width, height);
         bulletManager.updateEffects(delta);
@@ -262,6 +257,7 @@ public class StageFacade {
     public void restart() {
         entities.clear();
         specials.clear();
+        player.clearActiveAbilityAttacks();
         bulletManager.clearEnemyBullets();
         bulletManager.clearPlayerBullets();
         bulletManager.clearEffects();
@@ -350,6 +346,7 @@ public class StageFacade {
 
         entities.clear();
         specials.clear();
+        player.clearActiveAbilityAttacks();
         bulletManager.clearEnemyBullets();
         bulletManager.clearPlayerBullets();
         bulletManager.clearEffects();
@@ -361,7 +358,7 @@ public class StageFacade {
         randomItemTimer = data.randomItemTimer;
 
         waveManager = new LevelWaveManager(entities, bulletManager, player);
-        displayedMapKey = null;   // latar langsung tampil sesuai stage yang dimuat (tanpa fade)
+        displayedMapKey = null;
 
         Boss restoredBoss = null;
         for (GameSaveData.EnemySaveData e : data.enemies) {
@@ -387,7 +384,7 @@ public class StageFacade {
         } else if ("BOSS".equals(data.waveState) && restoredBoss != null) {
             waveManager.setState(new BossWaveState(Math.max(1, data.stage), restoredBoss));
         } else if ("BOSS".equals(data.waveState)) {
-            waveManager.setState(new BossWaveState(Math.max(1, data.stage)));   // boss tidak ada di save -> spawn baru
+            waveManager.setState(new BossWaveState(Math.max(1, data.stage)));
         } else {
             EnemyWaveState waveState = EnemyWaveState.forStage(data.stage);
             waveManager.setState(waveState);
@@ -465,7 +462,7 @@ public class StageFacade {
             Gdx.gl.glDisable(GL20.GL_BLEND);
         }
 
-        // 3. Render Player, Player Bullets (termasuk Plasma kotak ungu tua), Peluru musuh, Special, dan Wingman Support
+        // 3. Render Player, Player Bullets, Peluru musuh, Special, dan 5 Ability aktif (Wingman / Rocket / Missile)
         batch.begin();
         if (!player.isDestroyed()) {
             player.render(batch);
@@ -483,7 +480,7 @@ public class StageFacade {
         for (SpecialAttack special : specials) {
             special.render(batch);
         }
-        player.renderActiveWingman(batch);
+        player.renderActiveAbilities(batch);
         bulletManager.renderEffects(batch);
         batch.end();
 
@@ -495,7 +492,6 @@ public class StageFacade {
         render(batch, null);
     }
 
-    /** Nomor stage saat ini (1..3): stage = rangkaian wave musuh yang diakhiri satu boss. */
     private int currentStageNumber() {
         WaveState state = waveManager.getCurrentState();
         if (state instanceof EnemyWaveState ws) {
@@ -503,30 +499,23 @@ public class StageFacade {
         } else if (state instanceof BossWaveState b) {
             lastStageNumber = b.getStage();
         }
-        return lastStageNumber;   // StageClear: tetap peta stage terakhir
+        return lastStageNumber;
     }
 
-    /** Satu latar per stage: GameMap (stage 1), GameMap2 (stage 2), GameMap3 (stage 3). */
     private static String mapKeyForStage(int stage) {
         return switch (stage) {
             case 2 -> "map_2";
             case 3 -> "map_3";
-            case 4 -> "map_2";   // belum ada gambar khusus: pakai ulang GameMap2
-            case 5 -> "map_3";   // belum ada gambar khusus: pakai ulang GameMap3
+            case 4 -> "map_2";
+            case 5 -> "map_3";
             default -> "map_main";
         };
     }
 
-    /**
-     * Mengatur kecerahan latar. Saat stage berganti, gambar lama menggelap perlahan sampai hitam; baru
-     * setelah hitam gambar diganti dan gambar stage berikutnya muncul dari hitam sampai terang penuh.
-     * Penggelapan sudah dimulai begitu boss kalah (sebelum stage berikutnya dimulai). Memakai delta
-     * asli (tidak terpengaruh Slow Motion).
-     */
     private void updateBackgroundFade(float delta) {
         String wanted = mapKeyForStage(currentStageNumber());
 
-        if (displayedMapKey == null) {          // pertama kali / setelah load: langsung tampil
+        if (displayedMapKey == null) {
             displayedMapKey = wanted;
             backgroundRegion = null;
             backgroundFade = 1f;
@@ -539,7 +528,7 @@ public class StageFacade {
 
         if (changing || leaving) {
             backgroundFade = Math.max(0f, backgroundFade - delta / BACKGROUND_FADE_OUT_TIME);
-            if (changing && backgroundFade <= 0f) {   // sudah hitam: ganti gambar
+            if (changing && backgroundFade <= 0f) {
                 displayedMapKey = wanted;
                 backgroundRegion = null;
                 backgroundScroll = 0f;
@@ -549,12 +538,6 @@ public class StageFacade {
         }
     }
 
-    /**
-     * Menggambar peta latar yang bergulir ke bawah. Peta berupa gambar sangat tinggi (mis. 391x3822),
-     * jadi lebarnya diskalakan memenuhi layar dan hanya bagian setinggi layar yang digambar; berkas
-     * aslinya tidak diubah ukurannya. Peta mulai dari bagian bawah gambar lalu naik, dan mengulang dari
-     * awal bila sudah sampai ujung. Gulir diulang dari awal saat peta berganti (pergantian stage).
-     */
     private void drawBackground(SpriteBatch batch) {
         if (displayedMapKey == null) {
             displayedMapKey = mapKeyForStage(currentStageNumber());
@@ -579,7 +562,6 @@ public class StageFacade {
 
         backgroundRegion.setRegion(0, srcTop, texW, Math.round(visibleSrcH));
 
-        // Kecerahan dihaluskan (smoothstep) agar gelap -> hitam -> terang terasa mulus, bukan linear.
         float f = backgroundFade;
         float brightness = f * f * (3f - 2f * f);
         batch.setColor(brightness, brightness, brightness, 1f);

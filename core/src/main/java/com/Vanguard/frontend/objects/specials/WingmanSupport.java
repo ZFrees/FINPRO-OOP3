@@ -51,14 +51,16 @@ public class WingmanSupport {
 
     private static class BombEffect {
         final float x, y;
+        final float rotationDeg;
         float stateTime = 0f;
         boolean damaged = false;
         final Animation<TextureRegion> anim;
         final boolean isBigDih;
 
-        BombEffect(float x, float y, Animation<TextureRegion> anim, boolean isBigDih) {
+        BombEffect(float x, float y, float rotationDeg, Animation<TextureRegion> anim, boolean isBigDih) {
             this.x = x;
             this.y = y;
+            this.rotationDeg = rotationDeg;
             this.anim = anim;
             this.isBigDih = isBigDih;
         }
@@ -127,7 +129,7 @@ public class WingmanSupport {
         if (p.dropsCount >= TARGET_BOMB_DROPS) return;
         boolean useBigDih = (level >= 3 && bigDihRegion != null && bigDihExplosionAnim != null);
         if (useBigDih || bombAnim != null) {
-            bombs.add(new BombEffect(p.x, p.y, bombAnim, useBigDih));
+            bombs.add(new BombEffect(p.x, p.y, p.rotationDeg, bombAnim, useBigDih));
             p.dropsCount++;
         }
     }
@@ -155,7 +157,6 @@ public class WingmanSupport {
 
             if (b.isBigDih) {
                 b.stateTime += delta;
-                // Big Dih meledak setelah fase jatuh singkat (0.28s)
                 if (!b.damaged && b.stateTime >= BIG_DIH_DROP_DURATION && entities != null) {
                     b.damaged = true;
                     applyBlastDamage(b.x, b.y, entities);
@@ -226,14 +227,19 @@ public class WingmanSupport {
 
     private void renderBigDihEffect(SpriteBatch batch, BombEffect b) {
         if (b.stateTime < BIG_DIH_DROP_DURATION) {
-            // Fase jatuh: gambar dih.png mengecil menuju titik tumbukan
             float dropProgress = b.stateTime / BIG_DIH_DROP_DURATION;
             float scale = MathUtils.lerp(1.45f, 0.75f, dropProgress);
-            float w = bigDihRegion.getRegionWidth() * scale;
-            float h = bigDihRegion.getRegionHeight() * scale;
-            batch.draw(bigDihRegion, b.x - w / 2f, b.y - h / 2f, w, h);
+            float w = bigDihRegion.getRegionWidth();
+            float h = bigDihRegion.getRegionHeight();
+            batch.draw(
+                bigDihRegion,
+                b.x - w / 2f, b.y - h / 2f,
+                w / 2f, h / 2f,
+                w, h,
+                scale, scale,
+                b.rotationDeg
+            );
         } else {
-            // Fase ledakan: memainkan animasi folder "explosion_1"
             float expElapsed = b.stateTime - BIG_DIH_DROP_DURATION;
             TextureRegion expFrame = bigDihExplosionAnim.getKeyFrame(expElapsed, false);
             if (expFrame != null) {
