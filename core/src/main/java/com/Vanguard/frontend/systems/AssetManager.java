@@ -411,11 +411,23 @@ public class AssetManager {
         registerStaticTexture("player_plasma", "Player/PlayerP.png");
         registerStaticTexture("special_dih", "Player/dih.png");
         registerStaticTexture("special_dih_explosion", "Player/dih_explosion.png");
+        registerStaticTexture("special_dih_small", "Player/dih_small.png");
+        registerStaticTexture("special_dih_medium", "Player/dih_medium.png");
+        registerStaticTexture("special_dih_big", "Player/dih_big.png");
 
         // --- Peluru Player ---
         registerStaticTexture("bullet_vulcan", "Bullet/Player/Vulcan.png");
         registerStaticTexture("bullet_laser", "Bullet/Player/Laser.png");
         registerStaticTexture("bullet_plasma", "Bullet/Player/Plasma.png");           // 1 file, 7x46 px (Laser = 3x46 px)
+
+        // --- UI & Icon ---
+        registerStaticTexture("star_active", "UI/GamePlay/star_active.png");
+        registerStaticTexture("star_inactive", "UI/GamePlay/star_inactive.png");
+        registerStaticTexture("heart_active", "UI/GamePlay/heart_active.png");
+        registerStaticTexture("heart_inactive", "UI/GamePlay/heart_inactive.png");
+        registerStaticTexture("Time_Icon", "UI/GamePlay/Time.png");
+        registerStaticTexture("Shield_Icon", "UI/GamePlay/Shield.png");
+        registerStaticTexture("Plane_Icon", "UI/GamePlay/Plane.png");
 
         // --- Peluru Enemy (EnemyBullet1..7) ---
         for (int i = 1; i <= 10; i++) {

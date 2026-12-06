@@ -17,8 +17,8 @@ import com.Vanguard.frontend.objects.enemies.Tank;
 import com.Vanguard.frontend.objects.enemies.ItemBox;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
+import com.Vanguard.frontend.objects.specials.SlowMotion;
 import com.Vanguard.frontend.objects.specials.SpecialAttack;
-import com.Vanguard.frontend.objects.specials.WingmanSupport;
 import com.Vanguard.frontend.observers.GameObserver;
 import com.Vanguard.frontend.states.BossWaveState;
 import com.Vanguard.frontend.states.EnemyWaveState;
@@ -30,10 +30,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.math.Circle;
-import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.math.Rectangle;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -44,13 +41,8 @@ public class StageFacade {
     private static final float PLAYFIELD_HEIGHT = 480f;
     private static final int PLAYER_HP = Player.MAX_PLAYER_HP;
 
-    // Slow Motion: mulai 0.35x lebih lambat, pulih secara eksponensial selama 5 detik
-    private static final float SLOW_MO_DURATION = 5.0f;
-    private static final float SLOW_MO_INITIAL_SCALE = 0.35f;
-
     private final List<GameObject> entities = new ArrayList<>();
     private final List<SpecialAttack> specials = new ArrayList<>();
-    private final List<WingmanSupport> wingmanSupports = new ArrayList<>();
 
     private final BulletManager bulletManager = new BulletManager();
     private final CollisionReferee collisionReferee = new CollisionReferee();
@@ -68,10 +60,8 @@ public class StageFacade {
     private static final float BACKGROUND_FADE_OUT_TIME = 2.5f;
     private static final float BACKGROUND_FADE_IN_TIME = 2.0f;
 
-    private float slowMoElapsed = SLOW_MO_DURATION;
     private float boxSpawnTimer = 5.5f;
     private float randomItemTimer = 9.0f;
-    private final Rectangle enemyBounds = new Rectangle();
 
     public StageFacade() {
         this(null);
@@ -88,19 +78,17 @@ public class StageFacade {
     }
 
     public void update(float delta) {
-        backgroundScroll += BACKGROUND_SCROLL_SPEED * delta;
         updateBackgroundFade(delta);
         float width = getPlayfieldWidth();
         float height = getPlayfieldHeight();
 
-        if (slowMoElapsed < SLOW_MO_DURATION) {
-            slowMoElapsed = Math.min(SLOW_MO_DURATION, slowMoElapsed + delta);
-        }
         float worldTimeScale = getWorldTimeScale();
         float worldDelta = delta * worldTimeScale;
 
+        // Saat Stop Time (SlowMo Lv.3), latar berhenti menggulir untuk menegaskan waktu berhenti
+        backgroundScroll += BACKGROUND_SCROLL_SPEED * worldDelta;
+
         if (!isStageClear() && !isGameOver()) {
-            // Kecepatan player dan peluru player tidak terpengaruh Slow Motion
             player.input();
             player.shootBullet(bulletManager);
 
@@ -109,33 +97,21 @@ public class StageFacade {
                 specials.add(firedSpecial);
             }
 
-            Player.PowerUpAbility activated = player.pollActivatedPowerUp();
-            if (activated != null) {
-                triggerPowerUpAbility(activated, width, height);
-            }
+            // Hanya aktifkan ability baru jika tidak ada ability lain yang sedang aktif
+            player.tryActivateNextPowerUp(width, height);
         }
 
-        // Spawn berkala ItemBox (BoxM/BoxS) dan random item (PowerUp / Fairy)
-        updatePeriodicSpawns(worldDelta, width, height);
+        if (worldDelta > 0f) {
+            updatePeriodicSpawns(worldDelta, width, height);
+            waveManager.update(worldDelta);
+        }
 
-        waveManager.update(worldDelta);
-        updateWingmanSupports(delta);
+        player.updateActiveWingman(delta, entities);
         updateSpecials(delta);
         updateEntitiesWithTimeScale(delta, worldDelta, width, height);
         bulletManager.updateEffects(delta);
         updateBulletsWithTimeScale(delta, worldDelta, width, height);
         collisionReferee.resolveCollisions(player, entities, bulletManager);
-    }
-
-    private void triggerPowerUpAbility(Player.PowerUpAbility ability, float width, float height) {
-        switch (ability) {
-            case SHIELD -> player.activateShield(6.0f);
-            case SLOW_MOTION -> {
-                player.activateSlowMotion(SLOW_MO_DURATION);
-                slowMoElapsed = 0f;
-            }
-            case WINGMAN_SUPPORT -> wingmanSupports.add(new WingmanSupport(player, width, height));
-        }
     }
 
     private void updatePeriodicSpawns(float worldDelta, float width, float height) {
@@ -163,14 +139,12 @@ public class StageFacade {
     }
 
     public float getWorldTimeScale() {
-        if (!isSlowMotionActive()) return 1.0f;
-        float progress = slowMoElapsed / SLOW_MO_DURATION; // 0 -> 1
-        // Pertumbuhan eksponensial dari 0.35 menuju 1.0 selama 5 detik
-        return (float) (SLOW_MO_INITIAL_SCALE * Math.pow(1.0 / SLOW_MO_INITIAL_SCALE, progress));
+        SlowMotion slowMo = player.getActiveSlowMotion();
+        return (slowMo != null) ? slowMo.getWorldTimeScale() : 1.0f;
     }
 
     public boolean isSlowMotionActive() {
-        return player.isSlowMotionActive() && slowMoElapsed < SLOW_MO_DURATION;
+        return player.isSlowMotionActive();
     }
 
     private void updateEntitiesWithTimeScale(float playerDelta, float worldDelta, float width, float height) {
@@ -178,7 +152,9 @@ public class StageFacade {
         while (iterator.hasNext()) {
             GameObject entity = iterator.next();
             float dt = (entity instanceof Player) ? playerDelta : worldDelta;
-            entity.update(dt);
+            if (dt > 0f) {
+                entity.update(dt);
+            }
 
             if (entity != player && (entity.isOffScreen(width, height) || entity.isDestroyed())) {
                 iterator.remove();
@@ -200,21 +176,12 @@ public class StageFacade {
         Iterator<Bullet> eIter = bulletManager.getActiveEnemyBullets().iterator();
         while (eIter.hasNext()) {
             Bullet b = eIter.next();
-            b.update(worldDelta);
+            if (worldDelta > 0f) {
+                b.update(worldDelta);
+            }
             if (b.isOffScreen(width, height) || b.isDestroyed()) {
                 eIter.remove();
                 bulletManager.recycleEnemyBullet(b);
-            }
-        }
-    }
-
-    private void updateWingmanSupports(float delta) {
-        Iterator<WingmanSupport> iter = wingmanSupports.iterator();
-        while (iter.hasNext()) {
-            WingmanSupport wingman = iter.next();
-            wingman.update(delta, entities);
-            if (wingman.isFinished()) {
-                iter.remove();
             }
         }
     }
@@ -224,7 +191,7 @@ public class StageFacade {
         while (iter.hasNext()) {
             SpecialAttack special = iter.next();
             special.update(delta);
-            special.checkHits(entities, player);   // Bomb: ledakan, Missile: tiap rudal
+            special.checkHits(entities, player);
 
             if (special.isFinished()) {
                 iter.remove();
@@ -250,8 +217,6 @@ public class StageFacade {
     public void restart() {
         entities.clear();
         specials.clear();
-        wingmanSupports.clear();
-        slowMoElapsed = SLOW_MO_DURATION;
         bulletManager.clearEnemyBullets();
         bulletManager.clearPlayerBullets();
         bulletManager.clearEffects();
@@ -265,13 +230,13 @@ public class StageFacade {
     // Save / Load
     // ====================================================
 
-    /** Mengambil snapshot kondisi stage saat ini (dipanggil dari menu Pause). */
     public GameSaveData createSaveData() {
         GameSaveData data = new GameSaveData();
         data.player = player.captureState();
         data.boxSpawnTimer = boxSpawnTimer;
         data.randomItemTimer = randomItemTimer;
-        data.slowMoElapsed = slowMoElapsed;
+        SlowMotion slowMo = player.getActiveSlowMotion();
+        data.slowMoElapsed = (slowMo != null) ? slowMo.getElapsed() : 0f;
 
         if (waveManager.getCurrentState() instanceof EnemyWaveState waveState) {
             data.waveState = "ENEMY";
@@ -332,13 +297,11 @@ public class StageFacade {
         return data;
     }
 
-    /** Memulihkan stage dari save. Peluru, efek, dan special yang sedang berjalan dikosongkan. */
     public void restoreFromSaveData(GameSaveData data) {
         if (data == null) return;
 
         entities.clear();
         specials.clear();
-        wingmanSupports.clear();
         bulletManager.clearEnemyBullets();
         bulletManager.clearPlayerBullets();
         bulletManager.clearEffects();
@@ -348,7 +311,6 @@ public class StageFacade {
 
         boxSpawnTimer = data.boxSpawnTimer;
         randomItemTimer = data.randomItemTimer;
-        slowMoElapsed = Math.max(0f, Math.min(SLOW_MO_DURATION, data.slowMoElapsed));
 
         waveManager = new LevelWaveManager(entities, bulletManager, player);
         displayedMapKey = null;   // latar langsung tampil sesuai stage yang dimuat (tanpa fade)
@@ -368,7 +330,6 @@ public class StageFacade {
                 Item item = waveManager.spawnItem(i.x, i.y, type);
                 item.restoreState(i.x, i.y, i.duration);
             } catch (IllegalArgumentException ignored) {
-                // jenis item tidak dikenal -> dilewati
             }
         }
 
@@ -411,7 +372,6 @@ public class StageFacade {
                     try {
                         box.setItemDrop(ItemType.valueOf(e.itemDrop));
                     } catch (IllegalArgumentException ignored) {
-                        // pakai drop acak bawaan
                     }
                 }
                 enemy = box;
@@ -425,10 +385,6 @@ public class StageFacade {
         return enemy;
     }
 
-    /**
-     * Merender seluruh layer dunia, diikuti filter abu-abu muda saat Slow Motion aktif,
-     * lalu merender Player dan Player Bullets di atas filter agar tetap kontras.
-     */
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer) {
         if (batch == null) return;
 
@@ -442,12 +398,17 @@ public class StageFacade {
         }
         batch.end();
 
-        // 2. Filter abu-abu muda yang menyelimuti layar (kecuali Player & Player Bullets) saat Slow Motion aktif
+        // 2. Filter abu-abu muda (lebih dingin/kebiruan saat Stop Time Lv.3)
         if (isSlowMotionActive() && shapeRenderer != null) {
             Gdx.gl.glEnable(GL20.GL_BLEND);
             Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
             shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-            shapeRenderer.setColor(0.78f, 0.78f, 0.82f, 0.32f);
+            SlowMotion slowMo = player.getActiveSlowMotion();
+            if (slowMo != null && slowMo.isStopTime()) {
+                shapeRenderer.setColor(0.65f, 0.75f, 0.90f, 0.36f);
+            } else {
+                shapeRenderer.setColor(0.78f, 0.78f, 0.82f, 0.32f);
+            }
             shapeRenderer.rect(0, 0, getPlayfieldWidth(), getPlayfieldHeight());
             shapeRenderer.end();
             Gdx.gl.glDisable(GL20.GL_BLEND);
@@ -471,13 +432,11 @@ public class StageFacade {
         for (SpecialAttack special : specials) {
             special.render(batch);
         }
-        for (WingmanSupport wingman : wingmanSupports) {
-            wingman.render(batch);
-        }
-        bulletManager.renderEffects(batch);   // ledakan kecil saat peluru mengenai sesuatu
+        player.renderActiveWingman(batch);
+        bulletManager.renderEffects(batch);
         batch.end();
 
-        // 4. Overlay Shield & Focus Hitbox indicator
+        // 4. Focus Hitbox indicator
         renderOverlay(shapeRenderer);
     }
 
@@ -501,6 +460,8 @@ public class StageFacade {
         return switch (stage) {
             case 2 -> "map_2";
             case 3 -> "map_3";
+            case 4 -> "map_2";   // belum ada gambar khusus: pakai ulang GameMap2
+            case 5 -> "map_3";   // belum ada gambar khusus: pakai ulang GameMap3
             default -> "map_main";
         };
     }
@@ -558,11 +519,11 @@ public class StageFacade {
         int texW = backgroundRegion.getTexture().getWidth();
         int texH = backgroundRegion.getTexture().getHeight();
 
-        float scale = screenW / texW;                 // lebar peta memenuhi lebar layar
+        float scale = screenW / texW;
         float visibleSrcH = Math.min(texH, screenH / scale);
-        float travel = Math.max(1f, texH - visibleSrcH);   // jarak gulir total (dalam piksel gambar asli)
+        float travel = Math.max(1f, texH - visibleSrcH);
         float scrolled = (backgroundScroll / scale) % travel;
-        int srcTop = Math.round(travel - scrolled);   // koordinat y dari atas gambar
+        int srcTop = Math.round(travel - scrolled);
 
         backgroundRegion.setRegion(0, srcTop, texW, Math.round(visibleSrcH));
 

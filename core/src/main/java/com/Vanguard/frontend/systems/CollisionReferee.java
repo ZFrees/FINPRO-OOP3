@@ -8,6 +8,7 @@ import com.Vanguard.frontend.objects.enemies.Enemy;
 import com.Vanguard.frontend.objects.enemies.ItemBox;
 import com.Vanguard.frontend.objects.items.Item;
 import com.Vanguard.frontend.objects.items.ItemType;
+import com.Vanguard.frontend.objects.specials.Shield;
 import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.MathUtils;
 
@@ -22,7 +23,13 @@ public class CollisionReferee {
 
         List<GameObject> newDrops = new ArrayList<>();
 
-        // 1. Konversi peluru musuh aktif menjadi item_points HANYA jika Shield atau Slow Motion sedang AKTIF
+        // 0. Shield Level 3 (Parry): pantulkan peluru musuh yang menyentuh shield ke musuh aktif
+        Shield activeShield = player.getActiveShield();
+        if (activeShield != null && activeShield.canParry()) {
+            activeShield.handleParryCollisions(entities, bulletManager, newDrops);
+        }
+
+        // 1. Konversi peluru musuh aktif menjadi item_points jika Shield (non-parry) atau Slow Motion aktif
         if (player.canConvertEnemyBulletsToPoints() && !bulletManager.getActiveEnemyBullets().isEmpty()) {
             List<Bullet> enemyBulletsSnapshot = new ArrayList<>(bulletManager.getActiveEnemyBullets());
             for (Bullet enemyBullet : enemyBulletsSnapshot) {
@@ -35,16 +42,14 @@ public class CollisionReferee {
         }
 
         // 2. Evaluasi bullet & missiles Pemain vs Musuh / ItemBox
-        // Langsung panggil bullet.destroy() begitu menyentuh enemy agar tidak looping
         List<Bullet> playerBulletsSnapshot = new ArrayList<>(bulletManager.getActivePlayerBullets());
         for (Bullet bullet : playerBulletsSnapshot) {
             if (bullet.isDestroyed()) continue;
 
             for (GameObject entity : entities) {
-                // Musuh yang sedang animasi summon belum bisa dikenai peluru (peluru menembus)
                 if (entity instanceof Enemy enemy && !enemy.isDestroyed() && !enemy.isSummoning()) {
                     if (Intersector.overlapConvexPolygons(bullet.getShotHitbox(), enemy.getShotHitbox())) {
-                        bulletManager.explode(bullet);   // efek ledakan kecil + hancurkan peluru
+                        bulletManager.explode(bullet);
                         if (enemy.isDamageable()) {
                             boolean defeated = enemy.takeDamage(bullet.getDamage());
                             if (defeated) {
@@ -63,7 +68,6 @@ public class CollisionReferee {
         }
 
         // 3. Evaluasi bullet Musuh vs Pemain (Core Hit vs Graze Hit)
-        // Gunakan snapshot agar aman dari clearEnemyBullets() di dalam player.takeDamage(...)
         List<Bullet> enemyBulletsSnapshot = new ArrayList<>(bulletManager.getActiveEnemyBullets());
         for (Bullet bullet : enemyBulletsSnapshot) {
             if (bullet.isDestroyed()) continue;
@@ -86,6 +90,11 @@ public class CollisionReferee {
             if (entity.isDestroyed()) continue;
 
             if (entity instanceof Item item) {
+                ItemType type = item.getItemType();
+                // Jika kuota ability (maks 3) sudah penuh, item POWERUP tidak dapat diambil
+                if ((type == ItemType.POWERUP || type == ItemType.POWERUPS) && !player.canPickPowerUp()) {
+                    continue;
+                }
                 if (Intersector.overlapConvexPolygons(item.getCoreHitbox(), player.getCoreHitBox())
                     || Intersector.overlapConvexPolygons(item.getCoreHitbox(), player.getGrazeHitbox())) {
                     player.collectItem(item);
