@@ -15,6 +15,7 @@ import com.Vanguard.frontend.objects.specials.MissileWeapon;
 import com.Vanguard.frontend.objects.specials.Shield;
 import com.Vanguard.frontend.objects.specials.SlowMotion;
 import com.Vanguard.frontend.objects.specials.SpecialAttack;
+import com.Vanguard.frontend.objects.specials.SpecialUpgrade;
 import com.Vanguard.frontend.objects.specials.SpecialWeapon;
 import com.Vanguard.frontend.objects.specials.WingmanSupport;
 import com.Vanguard.frontend.observers.GameObserver;
@@ -145,15 +146,15 @@ public class Player extends EntityShooter {
         for (int level = 1; level <= MAX_LEVEL; level++) {
             float spread = MAX_SPREAD_DEG * (level - 1) / (MAX_LEVEL - 1);
             result[WEAPON_SPRAY][level - 1] =
-                new SpreadShot(BULLET_SPEED, 2 * level - 1, spread, BULLET_DAMAGE, 0f, null, null, "bullet_vulcan");
+                new SpreadShot(BULLET_SPEED, 2 * level - 1, spread, BULLET_DAMAGE * 2, 0f, null, null, "bullet_vulcan");
 
             result[WEAPON_STRAIGHT][level - 1] =
-                new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE,
+                new SpreadShot(STRAIGHT_SPEED, level, 0f, BULLET_DAMAGE * 3,
                     STRAIGHT_SPACING, null, null, STRAIGHT_SPRITE);
 
             int plasmaDamage = BULLET_DAMAGE + (level - 1) / 8;
             result[WEAPON_PLASMA][level - 1] =
-                new FrontShot(1220f + (level - 1) * 15f, plasmaDamage, PLASMA_SPRITE);
+                new FrontShot(1220f + (level - 1) * 15f, plasmaDamage / 2, PLASMA_SPRITE);
         }
         return result;
     }
@@ -424,6 +425,56 @@ public class Player extends EntityShooter {
         if (ability != null) {
             setAbilityLevel(ability, getAbilityLevel(ability) + 1);
         }
+    }
+
+    // ---- Level special weapon (dinaikkan lewat sesi belanja) ----
+
+    private BombWeapon findBomb() {
+        for (SpecialWeapon w : specialWeapons) if (w instanceof BombWeapon b) return b;
+        return null;
+    }
+
+    private MissileWeapon findMissile() {
+        for (SpecialWeapon w : specialWeapons) if (w instanceof MissileWeapon m) return m;
+        return null;
+    }
+
+    public int getSpecialLevel(SpecialUpgrade which) {
+        return switch (which) {
+            case BOMB -> { BombWeapon b = findBomb(); yield b != null ? b.getLevel() : 1; }
+            case MISSILE -> { MissileWeapon m = findMissile(); yield m != null ? m.getLevel() : 1; }
+            case SHIELD -> getAbilityLevel(PowerUpAbility.SHIELD);
+            case SLOW_MOTION -> getAbilityLevel(PowerUpAbility.SLOW_MOTION);
+            case WINGMAN -> getAbilityLevel(PowerUpAbility.WINGMAN_SUPPORT);
+        };
+    }
+
+    public void setSpecialLevel(SpecialUpgrade which, int level) {
+        int lvl = MathUtils.clamp(level, 1, SpecialUpgrade.MAX_LEVEL);
+        switch (which) {
+            case BOMB -> { BombWeapon b = findBomb(); if (b != null) b.setLevel(lvl); }
+            case MISSILE -> { MissileWeapon m = findMissile(); if (m != null) m.setLevel(lvl); }
+            case SHIELD -> setAbilityLevel(PowerUpAbility.SHIELD, lvl);
+            case SLOW_MOTION -> setAbilityLevel(PowerUpAbility.SLOW_MOTION, lvl);
+            case WINGMAN -> setAbilityLevel(PowerUpAbility.WINGMAN_SUPPORT, lvl);
+        }
+    }
+
+    public boolean isSpecialMaxed(SpecialUpgrade which) {
+        return getSpecialLevel(which) >= SpecialUpgrade.MAX_LEVEL;
+    }
+
+    /** Menaikkan satu level; false jika sudah level maksimal (3). */
+    public boolean upgradeSpecial(SpecialUpgrade which) {
+        if (which == null || isSpecialMaxed(which)) return false;
+        setSpecialLevel(which, getSpecialLevel(which) + 1);
+        return true;
+    }
+
+    /** True jika masih ada special weapon yang belum level maksimal. */
+    public boolean hasUpgradableSpecial() {
+        for (SpecialUpgrade u : SpecialUpgrade.values()) if (!isSpecialMaxed(u)) return true;
+        return false;
     }
 
     public List<PowerUpAbility> getQueuedPowerUps() {
@@ -800,6 +851,7 @@ public class Player extends EntityShooter {
         this.missileLevel = 0;
         this.powerUpQueue.clear();
         resetAbilityLevels();
+        for (SpecialUpgrade u : new SpecialUpgrade[] {SpecialUpgrade.BOMB, SpecialUpgrade.MISSILE}) setSpecialLevel(u, 1);
         this.activeShield = null;
         this.activeSlowMotion = null;
         this.activeWingman = null;
@@ -890,6 +942,8 @@ public class Player extends EntityShooter {
         public float boostTimer;
         public ArrayList<String> powerUps = new ArrayList<>();
         public ArrayList<Integer> abilityLevelValues = new ArrayList<>();
+        public int bombLevel = 1;
+        public int missileWeaponLevel = 1;
 
         public State() {
         }
@@ -924,6 +978,8 @@ public class Player extends EntityShooter {
         for (PowerUpAbility ability : PowerUpAbility.values()) {
             st.abilityLevelValues.add(getAbilityLevel(ability));
         }
+        st.bombLevel = getSpecialLevel(SpecialUpgrade.BOMB);
+        st.missileWeaponLevel = getSpecialLevel(SpecialUpgrade.MISSILE);
         return st;
     }
 
@@ -958,6 +1014,9 @@ public class Player extends EntityShooter {
                 setAbilityLevel(all[i], st.abilityLevelValues.get(i));
             }
         }
+
+        setSpecialLevel(SpecialUpgrade.BOMB, st.bombLevel);
+        setSpecialLevel(SpecialUpgrade.MISSILE, st.missileWeaponLevel);
 
         this.activeShield = null;
         if (st.shieldTimer > 0f) {

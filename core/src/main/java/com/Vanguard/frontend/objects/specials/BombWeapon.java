@@ -13,8 +13,8 @@ public class BombWeapon implements SpecialWeapon {
 
     /** Level bom 1-3: gambar, waktu sumbu (detik) dan skala akhir ledakan. */
     public static final int MAX_LEVEL = 3;
-    /** Level bawaan. Sementara 3 untuk pengujian. */
-    public static final int DEFAULT_LEVEL = 3;
+    /** Level bawaan: semua special weapon mulai dari level 1 dan dinaikkan lewat sesi belanja. */
+    public static final int DEFAULT_LEVEL = 1;
     private static final String[] LEVEL_SPRITE = {"special_dih_small", "special_dih_medium", "special_dih_big"};
     private static final float[] LEVEL_FUSE = {0.5f, 1.0f, 1.5f};
     private static final float[] LEVEL_END_SCALE = {2.0f, 4.0f, 7.0f};
