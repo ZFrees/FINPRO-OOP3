@@ -797,7 +797,6 @@ public class Player extends EntityShooter {
             case POINTS -> addScore(500L);
 
             case FAIRY -> {
-                this.lives++;
                 this.hp = MAX_PLAYER_HP;
                 notifyObservers();
             }
