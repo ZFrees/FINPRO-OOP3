@@ -36,7 +36,7 @@ public class Gunship extends Enemy {
         setShootingPattern(CompositeShootingPattern.parallel()
             .add(new AimedShot(BULLET_SPEED * 2, BULLET_DAMAGE, target, BULLET_SPRITE).withSpread(30f))
             .addEvery(new AimedSpreadShot(BULLET_SPEED, 6, 80f, BULLET_DAMAGE * 2, target, BULLET_SPRITE)
-                .withBulletMovement(new HomingBulletMovement(List.of(target), 500f, 50f, 3f)), 8));
-        setBurst(8, 0.025f, 1.5f);
+                .withBulletMovement(new HomingBulletMovement(List.of(target), 500f, 50f, 3f)), 4));
+        setBurst(4, 0.025f, 1.5f);
     }
 }
