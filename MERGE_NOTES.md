@@ -183,3 +183,15 @@ Stage 3 + boss Aethelgard + latar satu per stage dengan fade ke hitam (lihat bag
 - Bomb: level 1 dih_small (sumbu 0.5 s, skala ledakan 2.0), level 2 dih_medium (1.0 s, 4.0), level 3 dih_big (1.5 s, 7.0). Aset: Player/dih_small|medium|big.png (dih_small dipotong dari kanvas 260x261 lalu diperkecil ke 20x36).
 - Missile: level 1 = 100 misil / jendela 10 s, level 2 = 300 / 15 s, level 3 = 300 / 15 s + homing ke musuh terdekat di layar.
 - Level bawaan sementara 3 (BombWeapon.DEFAULT_LEVEL, MissileWeapon.DEFAULT_LEVEL); ubah lewat setLevel(1..3).
+
+---
+
+# Sesi belanja antar-stage + special weapon mulai dari level 1
+
+- **Level awal**: Bom dan Misil kini mulai dari level 1 (`DEFAULT_LEVEL = 1`; sebelumnya 3 untuk pengujian). Perisai, Waktu (SlowMotion), dan Pesawat Bantu (Wingman) sudah mulai dari level 1.
+- **Alur**: boss kalah -> latar menggelap -> `ShopState` (dunia dibeku, semua peluru musuh dihapus tanpa jadi item, sisa musuh dan special yang terbang dibersihkan) -> menu belanja (`UI/ShopMenu`) -> player memilih satu special weapon, naik satu level -> latar kembali terang dan stage berikutnya dimulai. Sesi belanja muncul setelah boss stage 1-4 (setelah boss stage 5 tetap Stage Clear).
+- **Level maksimal 3**: special yang sudah level 3 tampil redup bertuliskan MAX dan tidak bisa dipilih. Bila kelima special sudah level 3, sesi belanja dilewati.
+- **Pilihan**: klik tombol atau tekan angka 1-5 (Bom, Misil, Perisai, Waktu, Pesawat Bantu). Tombol memakai `assets/UI/Shop/Button_*.png` (dikecilkan dari Shop_Assets.zip ke lebar 640 px).
+- **Save/Load**: level Bom dan Misil kini ikut disimpan (`Player.State.bombLevel/missileWeaponLevel`); menyimpan saat belanja (`waveState = "SHOP"`) memulihkan sesi belanja. Save lama tetap terbaca (level dianggap 1).
+- Restart/`resetGame()` mengembalikan semua level special ke 1. Tombol debug J/K/L tetap bisa mengubah level ability; tombol debug dimatikan selama belanja.
+- Diverifikasi: seluruh `core` dikompilasi tanpa error terhadap libGDX 1.13.1 dan logika level diuji headless. Tampilan menu belum dicoba di jendela game sungguhan (lingkungan tanpa GPU/layar).

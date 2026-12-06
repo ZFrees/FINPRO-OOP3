@@ -3,6 +3,7 @@ package com.Vanguard.frontend;
 import com.Vanguard.frontend.UI.*;
 import com.Vanguard.frontend.objects.Player;
 import com.Vanguard.frontend.objects.items.ItemType;
+import com.Vanguard.frontend.objects.specials.SpecialUpgrade;
 import com.Vanguard.frontend.systems.AssetManager;
 import com.Vanguard.frontend.systems.AudioManager;
 import com.Vanguard.frontend.systems.GameSaveData;
@@ -40,6 +41,7 @@ public class Main extends ApplicationAdapter {
     private SettingsMenu settingsMenu;
     private GameplayHud gameplayHud;
     private EndOverlay endOverlay;
+    private ShopMenu shopMenu;
     private ScoreApi scoreApi;
 
     private Phase phase = Phase.MENU;
@@ -65,6 +67,7 @@ public class Main extends ApplicationAdapter {
         settingsMenu = new SettingsMenu();
         gameplayHud = new GameplayHud();
         endOverlay = new EndOverlay();
+        shopMenu = new ShopMenu();
 
         // Hanya untuk mengetik nama pemain di menu utama.
         Gdx.input.setInputProcessor(new InputAdapter() {
@@ -187,13 +190,19 @@ public class Main extends ApplicationAdapter {
             return;
         }
 
-        handleDebugKeys();
+        if (!stage.isShopping()) handleDebugKeys();
 
         stage.update(delta);
         stage.render(batch, shapeRenderer);
 
         gameplayHud.update(delta, stage.getPlayer());
         gameplayHud.render(stage.getPlayer());
+
+        // Sesi belanja: latar sudah gelap, player memilih satu special weapon untuk ditingkatkan.
+        if (stage.isShopOpen()) {
+            SpecialUpgrade picked = shopMenu.render(stage.getPlayer());
+            if (picked != null) stage.completeShop(picked);
+        }
 
         if (stage.isGameOver() || stage.isStageClear()) {
             endGame();
@@ -354,6 +363,7 @@ public class Main extends ApplicationAdapter {
         pauseMenu.dispose();
         settingsMenu.dispose();
         endOverlay.dispose();
+        shopMenu.dispose();
 
         if (gameplayHud != null) gameplayHud.dispose();
 
