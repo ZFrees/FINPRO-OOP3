@@ -138,3 +138,6 @@ Dasar pembanding: zip Vikko (nenek moyang bersama kedua zip baru).
 - `SettingsMenu`/`Slider` versi Djito (mencari aset yang tidak ada di zipnya); memakai versi Jaysen.
 - `Homer.png` di root assets; `Bullet.update` Djito (tanpa sudut rotasi Vikko).
 - Belum dikompilasi/dijalankan.
+
+## Perbaikan bug: crash saat kena tabrakan
+`ConcurrentModificationException` di `CollisionReferee.resolveCollisions`: saat player kena tabrakan musuh dan kehilangan nyawa, `clearEnemyBullets(entities)` menambah item ke daftar `entities` yang sedang diiterasi. Item kini ditampung di `newDrops` dan ditambahkan setelah loop.
